@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TORQUE — Maritime Engine Simulator</title>
+    <meta name="description"
+        content="A browser-based maritime simulator that trains cadets on the strict startup sequence of a ship's auxiliary generator.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <section id="landing-section">
+        <video class="video-bg" autoplay muted loop playsinline>
+            <source src="assets/video_bg.mp4" type="video/mp4">
+        </video>
+
+        <div class="landing-overlay"></div>
+
+        <div class="landing-content">
+            <div class="landing-left">
+                <!-- <p class="landing-tagline">Maritime Engine Room Simulator</p> -->
+                <h1 class="landing-title">Torque</h1>
+                <p class="landing-description">
+                    A browser-based maritime simulator that trains cadets on the strict startup sequence of a ship's
+                    auxiliary generator.
+                </p>
+            </div>
+            <div class="landing-right">
+                <button class="btn-enter-sim" id="enter-sim-btn">Enter Simulation</button>
+            </div>
+        </div>
+    </section>
+
+    <div class="transition-overlay" id="transition-overlay"></div>
+
+    <div id="simulator-wrapper">
+        <div class="container" id="main-container">
+            <header class="app-header">
+                <div class="brand-title">
+                    <span>TORQUE // MARINE</span>
+                    <span class="brand-badge">Sim v2.4</span>
+                </div>
+                <div id="officer-display" class="officer-badge hidden">
+                    Officer on Watch: <span id="cadet-name-display">--</span>
+                </div>
+            </header>
+
+            <div id="login-section">
+                <div class="login-hero">
+                    <h2>Cadet Authorization Portal</h2>
+                    <p>Authenticate duty credentials to take command of engine room synchronization.</p>
+                </div>
+                <form id="cadet-form">
+                    <div class="form-group">
+                        <label for="cadet-name">Cadet Name & Rank:</label>
+                        <input type="text" id="cadet-name" placeholder="e.g. Cadet Elena Rostova" autocomplete="off">
+                        <div id="name-error" class="error-message">Authorization Error: Name must contain at least 3
+                            characters.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Initialize Duty Station</button>
+                </form>
+            </div>
+
+            <div id="app-section" class="content-body hidden">
+                <div class="weather-banner" id="weather-container">
+                    <div class="weather-info">
+                        <span class="weather-tag">Telemetry</span>
+                        <span id="weather-text">Connecting to Maritime Meteorological Service...</span>
+                    </div>
+                    <span id="weather-rule-badge" class="weather-tag"
+                        style="background: rgba(0, 210, 255, 0.15); color: var(--accent-cyan);">Standard
+                        Thresholds</span>
+                </div>
+
+                <div>
+                    <div class="section-header">
+                        <div>
+                            <h3 class="section-title">
+                                <span>Engine System Stabilization</span>
+                            </h3>
+                            <p class="section-subtitle">Adjust valves and regulators to bring telemetry within critical
+                                operational margins.</p>
+                        </div>
+                    </div>
+                    <div class="gauges-grid" id="gauges-container"></div>
+                </div>
+
+                <div class="actions-toolbar">
+                    <button class="btn btn-primary" id="verify-systems-btn">
+                        <span>Verify & Lock Parameters (.every())</span>
+                    </button>
+                    <button class="btn btn-secondary" id="scramble-params-btn"
+                        title="Simulate sudden turbulence / parameter drift">
+                        <span>Turbulence Drift</span>
+                    </button>
+                </div>
+
+                <div class="startup-sequence-panel">
+                    <div class="section-header">
+                        <div>
+                            <h3 class="section-title">Generator Synchronization Sequence</h3>
+                            <p class="section-subtitle">Execute standard operating procedures once hydraulics, thermal,
+                                and electrical telemetry are locked.</p>
+                        </div>
+                    </div>
+                    <div id="sequence-lock-banner" class="sequence-status-lock">
+                        <span>LOCKED // System parameters must be stabilized and verified before synchronization.</span>
+                    </div>
+                    <div class="sequence-grid" id="sequence-buttons-container"></div>
+                </div>
+
+                <div class="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-dots">
+                            <span class="terminal-dot dot-red"></span>
+                            <span class="terminal-dot dot-yellow"></span>
+                            <span class="terminal-dot dot-green"></span>
+                        </div>
+                        <span>TORQUE_OS // TELEMETRY_STREAM</span>
+                        <span id="log-count">0 events</span>
+                    </div>
+                    <ul class="terminal-body" id="terminal-logs"></ul>
+                </div>
+
+                <footer class="simulator-footer">
+                    <button class="btn btn-danger" id="emergency-reset-btn">Emergency Trip / System Reset</button>
+                    <div>
+                        <button class="btn-link" id="switch-cadet-btn">End Shift & Logout</button>
+                    </div>
+                </footer>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
