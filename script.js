@@ -8,11 +8,7 @@ const cadetLoginBtn = document.getElementById("cadet-login-btn");
 const engageProtocolBtn = document.getElementById("engage-protocol-btn");
 const scrollInitBtn = document.getElementById("scroll-init-btn");
 const enterSimBtn = document.getElementById("enter-sim-btn");
-const viewManualBtn = document.getElementById("view-manual-btn");
-const manualModal = document.getElementById("manual-modal");
-const closeManualBtn = document.getElementById("close-manual-btn");
-const modalCancelBtn = document.getElementById("modal-cancel-btn");
-const modalEngageBtn = document.getElementById("modal-engage-btn");
+
 const apiWeatherData = document.getElementById("api-weather-data");
 
 const navModulesBtn = document.getElementById("nav-modules-btn");
@@ -20,57 +16,39 @@ const navTelemetryBtn = document.getElementById("nav-telemetry-btn");
 const navLogbookBtn = document.getElementById("nav-logbook-btn");
 
 const enterLandingSimulation = () => {
-    if (manualModal) manualModal.classList.add("hidden");
     if (!landingSection || landingSection.style.display === "none") return;
     transitionOverlay.classList.add("active");
 
     setTimeout(() => {
         landingSection.style.display = "none";
-        simulatorWrapper.classList.add("visible");
+        
+        // Show Registry Portal instead of simulatorWrapper directly
+        const registryPortal = document.getElementById("registry-portal");
+        if (registryPortal) {
+            registryPortal.classList.remove("hidden");
+        }
 
         setTimeout(() => {
             transitionOverlay.classList.remove("active");
-            setTimeout(() => {
-                mainContainer.classList.add("reveal");
-            }, 150);
         }, 300);
     }, 650);
 };
 
 // Hook up entry buttons
-[cadetLoginBtn, engageProtocolBtn, scrollInitBtn, enterSimBtn, modalEngageBtn].forEach(btn => {
+[cadetLoginBtn, engageProtocolBtn, scrollInitBtn, enterSimBtn].forEach(btn => {
     if (btn) btn.addEventListener("click", enterLandingSimulation);
 });
 
-// Manual SOP modal triggers
-if (viewManualBtn) {
-    viewManualBtn.addEventListener("click", () => {
-        if (manualModal) manualModal.classList.remove("hidden");
-    });
-}
 
-[closeManualBtn, modalCancelBtn].forEach(btn => {
-    if (btn) {
-        btn.addEventListener("click", () => {
-            if (manualModal) manualModal.classList.add("hidden");
-        });
-    }
-});
 
-// Close modal on backdrop click
-if (manualModal) {
-    manualModal.addEventListener("click", (e) => {
-        if (e.target === manualModal) manualModal.classList.add("hidden");
-    });
-}
+
 
 // Academic Nav links opening manual or duty portal
-const navAcademyBtn = document.getElementById("nav-academy-btn");
 const navCurriculumBtn = document.getElementById("nav-curriculum-btn");
 const navJournalBtn = document.getElementById("nav-journal-btn");
 const navAdmissionsBtn = document.getElementById("nav-admissions-btn");
 
-[navAcademyBtn, navCurriculumBtn, navJournalBtn, navAdmissionsBtn, navModulesBtn, navTelemetryBtn, navLogbookBtn].forEach(btn => {
+[navCurriculumBtn, navJournalBtn, navAdmissionsBtn, navModulesBtn, navTelemetryBtn, navLogbookBtn].forEach(btn => {
     if (btn) {
         btn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -172,34 +150,116 @@ const fetchHeroWeatherTelemetry = async () => {
 
 fetchHeroWeatherTelemetry();
 
-// Return to landing overview from login
-const loginReturnLandingBtn = document.getElementById("login-return-landing-btn");
-if (loginReturnLandingBtn) {
-    loginReturnLandingBtn.addEventListener("click", () => {
-        transitionOverlay.classList.add("active");
-        setTimeout(() => {
-            simulatorWrapper.classList.remove("visible");
-            mainContainer.classList.remove("reveal");
-            landingSection.style.display = "";
+// Biometric Capture & Registry Logic
+const registryPortal = document.getElementById("registry-portal");
+const registryPanel = document.getElementById("registry-panel");
+const regNameInput = document.getElementById("reg-name");
+const regDesignationSelect = document.getElementById("reg-designation");
+
+const initOpticsBtn = document.getElementById("init-optics-btn");
+const ambientShield = document.getElementById("ambient-shield");
+const cameraFeed = document.getElementById("camera-feed");
+const cameraCanvas = document.getElementById("camera-canvas");
+const capturedPhoto = document.getElementById("captured-photo");
+const captureBtn = document.getElementById("capture-btn");
+const cameraFlash = document.getElementById("camera-flash");
+const authWatermark = document.getElementById("auth-watermark");
+const wmTime = document.getElementById("wm-time");
+const wmId = document.getElementById("wm-id");
+const leicaViewfinder = document.getElementById("leica-viewfinder");
+
+let cameraStream = null;
+
+if (initOpticsBtn) {
+    initOpticsBtn.addEventListener("click", async () => {
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+            cameraFeed.srcObject = cameraStream;
+            ambientShield.style.opacity = '0';
             setTimeout(() => {
-                transitionOverlay.classList.remove("active");
-            }, 300);
-        }, 650);
+                ambientShield.style.display = 'none';
+            }, 2000);
+        } catch (err) {
+            alert("Camera access is required for academy authorization.");
+            console.error("Camera access denied or failed.", err);
+        }
     });
 }
 
-// Preset cadet rank/name quick buttons
-document.querySelectorAll(".preset-cadet-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-        const cadetNameInput = document.getElementById("cadet-name");
-        const cadetNameError = document.getElementById("name-error");
-        if (cadetNameInput) {
-            cadetNameInput.value = btn.getAttribute("data-name") || "";
-            cadetNameInput.focus();
-            if (cadetNameError) cadetNameError.style.display = "none";
+if (captureBtn) {
+    captureBtn.addEventListener("click", () => {
+        const name = regNameInput.value.trim();
+        const designation = regDesignationSelect.value;
+        
+        if (!name || !designation) {
+            alert("Please provide both your Legal Name and Maritime Designation.");
+            return;
         }
+
+        // Trigger flash
+        cameraFlash.classList.add("flash-anim");
+        
+        // Capture photo
+        cameraCanvas.width = cameraFeed.videoWidth;
+        cameraCanvas.height = cameraFeed.videoHeight;
+        const ctx = cameraCanvas.getContext('2d');
+        ctx.drawImage(cameraFeed, 0, 0, cameraCanvas.width, cameraCanvas.height);
+        
+        const photoUrl = cameraCanvas.toDataURL('image/png');
+        capturedPhoto.src = photoUrl;
+        capturedPhoto.classList.remove("hidden");
+        
+        // Setup watermark
+        const now = new Date();
+        const timestamp = `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString('en-US', {hour12: false})} UTC`;
+        wmTime.innerText = timestamp;
+        
+        const generatedId = "TRQ-" + Math.floor(1000 + Math.random() * 9000);
+        wmId.innerText = `${designation.toUpperCase()} // ${name.toUpperCase()} // ${generatedId}`;
+        authWatermark.classList.remove("hidden");
+        
+        // Stop camera tracks
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+        }
+
+        // Trigger "Antigravity" Physical Print transition
+        registryPanel.classList.add("auth-success");
+        
+        // Wait briefly then make it step 2 of animation (expanding to full card on right side)
+        setTimeout(() => {
+            registryPanel.classList.add("step-2");
+        }, 100);
+
+        // Wait for user to admire ID, then enter simulator
+        setTimeout(() => {
+            transitionOverlay.classList.add("active");
+            setTimeout(() => {
+                registryPortal.classList.add("hidden");
+                
+                // Launch simulator / Profile
+                const cadetData = { name, id: generatedId, designation, photoUrl };
+                localStorage.setItem("activeCadet", JSON.stringify(cadetData));
+                simulatorWrapper.classList.add("visible");
+                mainContainer.classList.add("reveal");
+                launchDashboard(cadetData);
+                
+                setTimeout(() => {
+                    transitionOverlay.classList.remove("active");
+                    // reset registry for future
+                    registryPanel.classList.remove("auth-success", "step-2");
+                    capturedPhoto.classList.add("hidden");
+                    authWatermark.classList.add("hidden");
+                    ambientShield.style.display = 'flex';
+                    ambientShield.style.opacity = '1';
+                    cameraFlash.classList.remove("flash-anim");
+                    regNameInput.value = '';
+                    regDesignationSelect.value = '';
+                }, 300);
+            }, 650);
+        }, 1500);
     });
-});
+}
 
 // Live Zulu Clock updater
 const zuluClockDisplay = document.getElementById("zulu-clock-display");
@@ -227,448 +287,347 @@ window.addEventListener("keydown", (e) => {
 
 
 
-let engineParameters = [
-    {
-        id: "oil-pressure",
-        name: "Oil Pressure",
-        unit: "bar",
-        min: 0,
-        max: 100,
-        step: 1,
-        safeMin: 40,
-        safeMax: 60,
-        current: 12,
-        status: "CRITICAL LOW",
-        description: "Main bearing lubrication line pressure"
-    },
-    {
-        id: "core-temp",
-        name: "Core Temperature",
-        unit: "°C",
-        min: 20,
-        max: 130,
-        step: 1,
-        safeMin: 70,
-        safeMax: 85,
-        current: 98,
-        status: "OVERHEATING",
-        description: "Cylinder jacket water cooling system"
-    },
-    {
-        id: "voltage",
-        name: "Generator Voltage",
-        unit: "V",
-        min: 0,
-        max: 300,
-        step: 1,
-        safeMin: 220,
-        safeMax: 220,
-        current: 110,
-        status: "UNDERVOLTAGE",
-        description: "Aux alternator output voltage"
-    }
-];
+const profileSection = document.getElementById("profile-section");
+const idCardPhoto = document.getElementById("id-card-photo");
+const idCardName = document.getElementById("id-card-name");
+const idCardTitle = document.getElementById("id-card-title");
+const navProfileBtn = document.getElementById("nav-profile-btn");
+const downloadIdBtn = document.getElementById("download-id-btn");
 
-const startupSteps = [
-    { id: "pre-lube", label: "1. Pre-lube Pump" },
-    { id: "cooling", label: "2. Cooling Water" },
-    { id: "start-air", label: "3. Start Air Valve" },
-    { id: "fuel", label: "4. Fuel Supply" },
-    { id: "breaker", label: "5. Synchronize Breaker" }
-];
-const correctSequence = ["pre-lube", "cooling", "start-air", "fuel", "breaker"];
-let currentStepIndex = 0;
-let isSystemStabilized = false;
-
-let sessionLogs = [];
-
-const loginSection = document.getElementById("login-section");
-const appSection = document.getElementById("app-section");
-const cadetForm = document.getElementById("cadet-form");
-const nameInput = document.getElementById("cadet-name");
-const nameError = document.getElementById("name-error");
-const cadetNameDisplay = document.getElementById("cadet-name-display");
-const officerDisplay = document.getElementById("officer-display");
-
-const weatherText = document.getElementById("weather-text");
-const weatherRuleBadge = document.getElementById("weather-rule-badge");
-const gaugesContainer = document.getElementById("gauges-container");
-const verifySystemsBtn = document.getElementById("verify-systems-btn");
-const scrambleParamsBtn = document.getElementById("scramble-params-btn");
-
-const sequenceLockBanner = document.getElementById("sequence-lock-banner");
-const sequenceButtonsContainer = document.getElementById("sequence-buttons-container");
-const terminalLogs = document.getElementById("terminal-logs");
-const logCount = document.getElementById("log-count");
-const emergencyResetBtn = document.getElementById("emergency-reset-btn");
-const switchCadetBtn = document.getElementById("switch-cadet-btn");
-
-const addLog = (text, type = "info") => {
-    const timestamp = new Date().toLocaleTimeString('en-GB', { hour12: false });
-    sessionLogs.push({ timestamp, text, type });
-    renderTerminalLogs();
-};
-
-const renderTerminalLogs = () => {
-    terminalLogs.innerHTML = sessionLogs
-        .map(({ timestamp, text, type }) => `
-            <li class="log-item log-${type}">
-                <span class="log-time">[${timestamp}]</span>
-                <span class="log-msg">${text}</span>
-            </li>
-        `)
-        .join("");
-
-    logCount.innerText = `${sessionLogs.length} events`;
-    terminalLogs.scrollTop = terminalLogs.scrollHeight;
-};
-
-const fetchWeatherAndAdjustRules = async () => {
-    try {
-        weatherText.innerText = "Querying live meteorological satellite data...";
-
-        const response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=18.92&longitude=72.83&current_weather=true");
-
-        if (!response.ok) {
-            throw new Error(`HTTP error status: ${response.status}`);
-        }
-
-        const data = await response.json();
-        const seaTemp = data.current_weather.temperature;
-        const windSpeed = data.current_weather.windspeed;
-
-        const coreTempGauge = engineParameters.find(param => param.id === "core-temp");
-
-        if (coreTempGauge) {
-            if (seaTemp >= 28) {
-                coreTempGauge.safeMin = 65;
-                coreTempGauge.safeMax = 78;
-                weatherRuleBadge.innerText = "High Ambient Heat (65-78°C Safe Zone)";
-                weatherRuleBadge.style.background = "rgba(255, 82, 82, 0.2)";
-                weatherRuleBadge.style.color = "var(--accent-red)";
-
-                weatherText.innerHTML = `Live Sea Temp: <strong>${seaTemp}°C</strong> (${windSpeed} km/h wind). <em>Warning: High ambient heat! Cooling threshold lowered to 65-78°C.</em>`;
-                addLog(`METEOROLOGICAL ADVISORY: Sea temp ${seaTemp}°C exceeds tropical threshold. Core temp safe range adjusted to ${coreTempGauge.safeMin}-${coreTempGauge.safeMax}°C.`, "warning");
-            } else {
-                coreTempGauge.safeMin = 70;
-                coreTempGauge.safeMax = 85;
-                weatherRuleBadge.innerText = "Nominal Sea Conditions (70-85°C)";
-                weatherText.innerHTML = `Live Sea Temp: <strong>${seaTemp}°C</strong> (${windSpeed} km/h wind). Nominal cooling envelope active.`;
-                addLog(`METEOROLOGICAL TELEMETRY: Sea temp ${seaTemp}°C nominal. Cooling safe range standard (${coreTempGauge.safeMin}-${coreTempGauge.safeMax}°C).`, "info");
-            }
-        }
-
-        renderGauges();
-    } catch (error) {
-        weatherText.innerText = "Telemetry offline. Operating under standard emergency naval protocols.";
-        addLog(`TELEMETRY ADVISORY: Live weather API unavailable (${error.message}). Defaulting to standard safety margins.`, "warning");
-        renderGauges();
-    }
-};
-
-const randomizeParameters = () => {
-    engineParameters.forEach(param => {
-        if (param.id === "oil-pressure") {
-            param.current = Math.floor(Math.random() * 20) + 10;
-        } else if (param.id === "core-temp") {
-            param.current = Math.floor(Math.random() * 24) + 92;
-        } else if (param.id === "voltage") {
-            param.current = Math.floor(Math.random() * 80) + 90;
-        }
-    });
-    isSystemStabilized = false;
-    updateStabilizationState();
-};
-
-const renderGauges = () => {
-    gaugesContainer.innerHTML = "";
-
-    engineParameters.forEach((param) => {
-        const { id, name, unit, min, max, step, safeMin, safeMax, current, description } = param;
-
-        const isSafe = (current >= safeMin && current <= safeMax);
-        const percent = Math.min(100, Math.max(0, ((current - min) / (max - min)) * 100));
-
-        let badgeClass = "badge-danger";
-        let statusText = "UNSTABLE";
-        let fillColor = "var(--accent-red)";
-
-        if (isSafe) {
-            badgeClass = "badge-safe";
-            statusText = "STABILIZED";
-            fillColor = "var(--accent-green)";
-        } else if (current < safeMin) {
-            badgeClass = "badge-warning";
-            statusText = "TOO LOW";
-            fillColor = "var(--accent-yellow)";
-        } else {
-            badgeClass = "badge-danger";
-            statusText = "EXCESSIVE";
-            fillColor = "var(--accent-red)";
-        }
-
-        const safeRangeText = (safeMin === safeMax) ? `${safeMin} ${unit}` : `${safeMin}-${safeMax} ${unit}`;
-
-        const card = document.createElement("div");
-        card.className = `gauge-card ${isSafe ? 'stabilized' : 'unstable'}`;
-        card.id = `card-${id}`;
-
-        card.innerHTML = `
-            <div class="gauge-top">
-                <div class="gauge-meta">
-                    <h4>${name}</h4>
-                    <p>${description}</p>
-                </div>
-                <span class="gauge-badge ${badgeClass}" id="badge-${id}">${statusText}</span>
-            </div>
-            
-            <div class="gauge-value-display">
-                <span class="current-value" id="val-${id}">${current}</span>
-                <span class="unit-label">${unit}</span>
-                <span class="safe-target-text">Safe: <span>${safeRangeText}</span></span>
-            </div>
-
-            <div class="meter-track">
-                <div class="meter-fill" id="meter-${id}" style="width: ${percent}%; background-color: ${fillColor};"></div>
-            </div>
-
-            <div class="slider-wrapper">
-                <input type="range" id="slider-${id}" min="${min}" max="${max}" step="${step}" value="${current}">
-                <div class="slider-labels">
-                    <span>${min}${unit}</span>
-                    <span>ADJUST VALVE</span>
-                    <span>${max}${unit}</span>
-                </div>
-            </div>
-        `;
-
-        const slider = card.querySelector(`#slider-${id}`);
-        slider.addEventListener("input", (e) => {
-            const updatedValue = Number(e.target.value);
-            param.current = updatedValue;
-
-            document.getElementById(`val-${id}`).innerText = updatedValue;
-
-            const updatedPercent = Math.min(100, Math.max(0, ((updatedValue - min) / (max - min)) * 100));
-            const updatedSafe = (updatedValue >= param.safeMin && updatedValue <= param.safeMax);
-            const meter = document.getElementById(`meter-${id}`);
-            const badge = document.getElementById(`badge-${id}`);
-
-            meter.style.width = `${updatedPercent}%`;
-
-            if (updatedSafe) {
-                meter.style.backgroundColor = "var(--accent-green)";
-                badge.className = "gauge-badge badge-safe";
-                badge.innerText = "STABILIZED";
-                card.className = "gauge-card stabilized";
-            } else if (updatedValue < param.safeMin) {
-                meter.style.backgroundColor = "var(--accent-yellow)";
-                badge.className = "gauge-badge badge-warning";
-                badge.innerText = "TOO LOW";
-                card.className = "gauge-card unstable";
-            } else {
-                meter.style.backgroundColor = "var(--accent-red)";
-                badge.className = "gauge-badge badge-danger";
-                badge.innerText = "EXCESSIVE";
-                card.className = "gauge-card unstable";
-            }
-
-            if (isSystemStabilized) {
-                isSystemStabilized = false;
-                updateStabilizationState();
-                addLog(`Telemetry changed on [${name}] to ${updatedValue}${unit}. System re-stabilization required.`, "warning");
-            }
+if (navProfileBtn) {
+    const navBackHomeBtn = document.getElementById("nav-back-home");
+    if (navBackHomeBtn) {
+        navBackHomeBtn.addEventListener("click", () => {
+            simulatorWrapper.classList.remove("visible");
+            mainContainer.classList.remove("reveal");
+            profileSection.classList.add("hidden");
+            landingSection.style.display = "block";
         });
-
-        gaugesContainer.appendChild(card);
-    });
-};
-
-const verifyEngineSystems = () => {
-    const unstableGauges = engineParameters.filter(({ current, safeMin, safeMax }) => {
-        return current < safeMin || current > safeMax;
-    });
-
-    const allSystemsBalanced = engineParameters.every(({ current, safeMin, safeMax }) => {
-        return current >= safeMin && current <= safeMax;
-    });
-
-    if (allSystemsBalanced) {
-        isSystemStabilized = true;
-        updateStabilizationState();
-        addLog(`VERIFICATION SUCCESS: All ${engineParameters.length} systems verified within optimal safe tolerance. Generator synchronization unlocked!`, "success");
-    } else {
-        isSystemStabilized = false;
-        updateStabilizationState();
-
-        const failureReport = unstableGauges
-            .map(g => `${g.name} (${g.current}${g.unit} vs Safe: ${g.safeMin === g.safeMax ? g.safeMin : g.safeMin + '-' + g.safeMax}${g.unit})`)
-            .join(", ");
-
-        addLog(`VERIFICATION FAILED: ${unstableGauges.length} parameter(s) out of tolerance: ${failureReport}`, "danger");
     }
-};
 
-const updateStabilizationState = () => {
-    const gridStatusText = document.getElementById("grid-status-text");
-    if (gridStatusText) {
-        if (currentStepIndex === correctSequence.length) {
-            gridStatusText.innerText = "ONLINE // SYNCHRONIZED";
-            gridStatusText.style.color = "var(--accent-green)";
-        } else if (isSystemStabilized) {
-            gridStatusText.innerText = "STABILIZED // READY";
-            gridStatusText.style.color = "var(--accent-cyan)";
+    navProfileBtn.addEventListener("click", () => {
+        landingSection.style.display = "none";
+        simulatorWrapper.classList.add("visible");
+        mainContainer.classList.add("reveal");
+        
+        const savedCadetJson = localStorage.getItem("activeCadet");
+        if (savedCadetJson) {
+            try {
+                const savedCadet = JSON.parse(savedCadetJson);
+                launchDashboard(savedCadet);
+            } catch (err) {
+                // Ignore
+            }
         } else {
-            gridStatusText.innerText = "STANDBY";
-            gridStatusText.style.color = "var(--text-muted)";
+            // Show profile without data
+            profileSection.classList.remove("hidden");
+            idCardName.innerText = "UNAUTHORIZED";
+            idCardTitle.innerText = "NO CREDENTIALS FOUND";
+            const dashName = document.getElementById("dash-name");
+            const dashTitle = document.getElementById("dash-title");
+            if (dashName) dashName.innerText = "UNAUTHORIZED";
+            if (dashTitle) dashTitle.innerText = "NO CREDENTIALS FOUND";
         }
-    }
-
-    if (isSystemStabilized) {
-        sequenceLockBanner.className = "sequence-status-lock unlocked";
-        sequenceLockBanner.innerHTML = "<span>UNLOCKED // System parameters synchronized. Proceed with sequential startup below.</span>";
-        renderSequenceButtons();
-    } else {
-        sequenceLockBanner.className = "sequence-status-lock";
-        sequenceLockBanner.innerHTML = "<span>LOCKED // System parameters must be stabilized and verified before synchronization.</span>";
-        renderSequenceButtons();
-    }
-};
-
-const renderSequenceButtons = () => {
-    sequenceButtonsContainer.innerHTML = "";
-
-    startupSteps.forEach((step, index) => {
-        const btn = document.createElement("button");
-        btn.className = "sequence-btn";
-        btn.id = `btn-${step.id}`;
-        btn.innerText = step.label;
-
-        if (!isSystemStabilized) {
-            btn.disabled = true;
-        } else if (index < currentStepIndex) {
-            btn.classList.add("completed");
-            btn.disabled = true;
-        }
-
-        btn.addEventListener("click", () => handleSequenceAction(step.id));
-        sequenceButtonsContainer.appendChild(btn);
     });
-};
-
-const handleSequenceAction = (actionId) => {
-    if (!isSystemStabilized) {
-        addLog("INTERLOCK REJECT: Cannot engage startup controls while engine parameters are unstabilized!", "danger");
-        return;
-    }
-
-    const expectedAction = correctSequence[currentStepIndex];
-
-    if (actionId === expectedAction) {
-        const stepName = startupSteps.find(s => s.id === actionId)?.label || actionId;
-        addLog(`CHECKLIST ENGAGED: [${stepName}] successfully initialized.`, "info");
-
-        currentStepIndex++;
-        renderSequenceButtons();
-
-        if (currentStepIndex === correctSequence.length) {
-            addLog("CRITICAL SUCCESS: Generator breaker closed and synchronized with ship power grid! Mission Complete.", "success");
-            alert("ALL SYSTEMS NOMINAL!\nGenerator synchronized successfully to the ship power grid.");
-        }
-    } else {
-        addLog(`SEQUENCE VIOLATION! Expected step #${currentStepIndex + 1}. Safety interlock tripped! Sequence reset to step 1.`, "danger");
-        currentStepIndex = 0;
-        renderSequenceButtons();
-    }
-};
-
-cadetForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-
-    const nameValue = nameInput.value.trim();
-
-    if (nameValue.length < 3) {
-        nameError.style.display = "block";
-        nameInput.focus();
-        return;
-    }
-
-    nameError.style.display = "none";
-
-    const cadetData = {
-        name: nameValue,
-        shiftStarted: new Date().toLocaleTimeString(),
-        id: "CADET-" + Math.floor(1000 + Math.random() * 9000)
-    };
-
-    localStorage.setItem("activeCadet", JSON.stringify(cadetData));
-    launchDashboard(cadetData);
-});
+}
 
 const launchDashboard = (cadetData) => {
-    loginSection.classList.add("hidden");
-    appSection.classList.remove("hidden");
-    officerDisplay.classList.remove("hidden");
+    profileSection.classList.remove("hidden");
+    
+    const nameStr = cadetData.name || 'UNKNOWN';
+    const titleStr = cadetData.designation || 'OPERATOR';
+    const idStr = cadetData.id || '--';
 
-    cadetNameDisplay.innerText = `${cadetData.name} (${cadetData.id})`;
+    if (cadetData.photoUrl) {
+        idCardPhoto.src = cadetData.photoUrl;
+    }
+    idCardName.innerText = nameStr;
+    idCardTitle.innerText = titleStr;
 
-    randomizeParameters();
-    renderGauges();
-    renderSequenceButtons();
-    fetchWeatherAndAdjustRules();
-
-    addLog(`Watch initialized for ${cadetData.name}. Telemetry monitoring online.`, "system");
-    addLog(`INITIAL STATUS: Engine parameters are unstabilized. Adjust sliders and execute 'Verify & Lock'.`, "warning");
-};
-
-emergencyResetBtn.addEventListener("click", () => {
-    currentStepIndex = 0;
-    randomizeParameters();
-    renderGauges();
-    renderSequenceButtons();
-    addLog("EMERGENCY TRIP INITIATED: All sequence breakers opened. Parameter drift randomized.", "danger");
-});
-
-scrambleParamsBtn.addEventListener("click", () => {
-    randomizeParameters();
-    renderGauges();
-    addLog("TURBULENCE ALERT: Sea conditions caused sudden hydraulic & thermal parameter drift!", "warning");
-});
-
-verifySystemsBtn.addEventListener("click", verifyEngineSystems);
-
-switchCadetBtn.addEventListener("click", () => {
-    localStorage.removeItem("activeCadet");
-    loginSection.classList.remove("hidden");
-    appSection.classList.add("hidden");
-    officerDisplay.classList.add("hidden");
-    nameInput.value = "";
-    sessionLogs = [];
-    currentStepIndex = 0;
-    isSystemStabilized = false;
-
-    transitionOverlay.classList.add("active");
-    setTimeout(() => {
-        simulatorWrapper.classList.remove("visible");
-        mainContainer.classList.remove("reveal");
-        landingSection.style.display = "";
-        setTimeout(() => {
-            transitionOverlay.classList.remove("active");
-        }, 300);
-    }, 650);
-});
-
-window.onload = () => {
-    const savedCadetJson = localStorage.getItem("activeCadet");
-    if (savedCadetJson) {
-        try {
-            const savedCadet = JSON.parse(savedCadetJson);
-            landingSection.style.display = "none";
-            simulatorWrapper.classList.add("visible");
-            mainContainer.classList.add("reveal");
-            launchDashboard(savedCadet);
-        } catch (err) {
-            localStorage.removeItem("activeCadet");
+    const dashName = document.getElementById("dash-name");
+    const dashTitle = document.getElementById("dash-title");
+    const dashId = document.getElementById("dash-id");
+    const dashEvalScore = document.getElementById("dash-eval-score");
+    
+    if (dashName) dashName.innerText = nameStr;
+    if (dashTitle) dashTitle.innerText = titleStr;
+    if (dashId) dashId.innerText = idStr;
+    if (dashEvalScore) {
+        dashEvalScore.innerText = cadetData.score !== undefined ? `${cadetData.score}%` : 'PENDING';
+    }
+    
+    // Check for perfect score badge
+    const hasPerfectScore = localStorage.getItem("perfectEvaluation");
+    if (hasPerfectScore && dashName) {
+        if (!dashName.querySelector('.badge-perfect')) {
+            dashName.innerHTML += '<span class="badge-perfect"></span>';
         }
     }
 };
+
+if (downloadIdBtn) {
+    downloadIdBtn.addEventListener("click", () => {
+        const idCard = document.getElementById("operator-id-card");
+        if (idCard && window.html2canvas) {
+            html2canvas(idCard, { 
+                backgroundColor: null,
+                scale: 2 // High quality
+            }).then(canvas => {
+                const link = document.createElement("a");
+                const safeName = idCardName.innerText.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                link.download = `TRQ_ID_${safeName}.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        } else if (!window.html2canvas) {
+            alert("Error: html2canvas library is not loaded.");
+        }
+    });
+}
+
+/* ==========================================================================
+   COMPETENCY ASSESSMENT / EVALUATION LOGIC
+   ========================================================================== */
+
+const navEvalBtn = document.getElementById("nav-evaluation-btn");
+const evalSection = document.getElementById("evaluation-section");
+const evalCard = document.getElementById("eval-card");
+const tensionLine = document.getElementById("tension-line");
+const evalEvidence = document.getElementById("eval-evidence");
+const evalQuestionText = document.getElementById("eval-question-text");
+const evalOptionsStack = document.getElementById("eval-options-stack");
+const evalOptions = document.querySelectorAll(".eval-option");
+const evalFinalScreen = document.getElementById("eval-final-screen");
+const evalFinalPhoto = document.getElementById("eval-final-photo");
+const evalFinalLog = document.getElementById("eval-final-log");
+const evalFinalVerdict = document.getElementById("eval-final-verdict");
+const evalReturnBtn = document.getElementById("eval-return-btn");
+
+const evalQuestions = [
+    {
+        evidence: "ERR: PMP_V_FAIL 0x82",
+        question: "Scenario 01: A sudden pressure drop is detected in the port-side auxiliary turbine. Which protocol must be initiated?",
+        options: [
+            "Override main breaker",
+            "Engage secondary lube pump",
+            "Vent manifold pressure",
+            "Isolate thermal coupling"
+        ],
+        correct: 1 // index 1 is "Engage secondary lube pump"
+    },
+    {
+        evidence: "WARN: LCH_SYNC_4X",
+        question: "Scenario 02: Generator phase synchronizer fails to lock on the 4th attempt. What is the immediate required action?",
+        options: [
+            "Force manual breaker sync",
+            "Dump load to battery banks",
+            "Abort start sequence and purge",
+            "Increase excitation voltage"
+        ],
+        correct: 2
+    },
+    {
+        evidence: "STAT: CORE_TEMP 92C",
+        question: "Scenario 03: Core temperature exceeds nominal 85°C during tropical operation. Dynamic adjustment fails.",
+        options: [
+            "Reduce active load by 50%",
+            "Bypass heat exchanger",
+            "Increase fuel density flow",
+            "Engage emergency saltwater cooling"
+        ],
+        correct: 0
+    }
+];
+
+let currentQuestionIndex = 0;
+let evalScore = 0;
+let evalTimerInterval = null;
+let evalTimeLeft = 15; // 15 seconds per question
+let isEvaluating = false;
+
+if (navEvalBtn) {
+    navEvalBtn.addEventListener("click", () => {
+        landingSection.style.display = "none";
+        profileSection.classList.add("hidden");
+        simulatorWrapper.classList.add("visible");
+        mainContainer.classList.add("reveal");
+        
+        evalSection.classList.remove("hidden");
+        evalFinalScreen.classList.add("hidden");
+        evalFinalScreen.classList.remove("visible");
+        evalOptionsStack.style.opacity = "1";
+        document.getElementById("eval-question-area").style.opacity = "1";
+        evalCard.classList.remove("shrink");
+        
+        startEvaluation();
+    });
+}
+
+function startEvaluation() {
+    currentQuestionIndex = 0;
+    evalScore = 0;
+    isEvaluating = true;
+    loadQuestion(currentQuestionIndex);
+}
+
+function loadQuestion(index) {
+    if (index >= evalQuestions.length) {
+        endEvaluation();
+        return;
+    }
+    
+    const q = evalQuestions[index];
+    evalEvidence.innerText = q.evidence;
+    evalQuestionText.innerText = q.question;
+    
+    evalOptions.forEach((btn, i) => {
+        btn.querySelector(".opt-text").innerText = q.options[i];
+        btn.classList.remove("keyboard-focus");
+    });
+    
+    startTensionTimer();
+}
+
+function startTensionTimer() {
+    clearInterval(evalTimerInterval);
+    evalTimeLeft = 15;
+    tensionLine.style.transition = "none";
+    tensionLine.style.width = "100%";
+    tensionLine.classList.remove("pulsing");
+    
+    // force reflow
+    void tensionLine.offsetWidth;
+    
+    tensionLine.style.transition = "width 15s linear";
+    tensionLine.style.width = "0%";
+    
+    evalTimerInterval = setInterval(() => {
+        evalTimeLeft--;
+        if (evalTimeLeft === 3) {
+            tensionLine.classList.add("pulsing");
+        }
+        if (evalTimeLeft <= 0) {
+            clearInterval(evalTimerInterval);
+            handleAnswer(-1); // -1 means timeout/incorrect
+        }
+    }, 1000);
+}
+
+function handleAnswer(selectedIndex) {
+    if (!isEvaluating) return;
+    clearInterval(evalTimerInterval);
+    
+    const correctIndex = evalQuestions[currentQuestionIndex].correct;
+    if (selectedIndex === correctIndex) {
+        evalScore++;
+    }
+    
+    currentQuestionIndex++;
+    loadQuestion(currentQuestionIndex);
+}
+
+// Click handling
+evalOptions.forEach((btn, idx) => {
+    btn.addEventListener("click", () => {
+        handleAnswer(idx);
+    });
+});
+
+// Keyboard handling
+document.addEventListener("keydown", (e) => {
+    if (!isEvaluating) return;
+    const key = e.key;
+    if (["1", "2", "3", "4"].includes(key)) {
+        const idx = parseInt(key) - 1;
+        
+        // Add visual flair for a split second
+        evalOptions[idx].classList.add("keyboard-focus");
+        setTimeout(() => {
+            evalOptions[idx].classList.remove("keyboard-focus");
+            handleAnswer(idx);
+        }, 150);
+    }
+});
+
+function endEvaluation() {
+    isEvaluating = false;
+    clearInterval(evalTimerInterval);
+    tensionLine.style.width = "0%";
+    tensionLine.classList.remove("pulsing");
+    
+    // Cinematic Finish
+    document.getElementById("eval-question-area").style.opacity = "0";
+    evalOptionsStack.style.opacity = "0";
+    
+    setTimeout(() => {
+        evalCard.classList.add("shrink");
+        evalFinalScreen.classList.remove("hidden");
+        
+        // Typewriter effect
+        setTimeout(() => {
+            evalFinalScreen.classList.add("visible");
+            const evalFinalScoreDiv = document.getElementById("eval-final-score");
+            const percentage = Math.round((evalScore / evalQuestions.length) * 100);
+            
+            let currentCadet = null;
+            const savedCadetJson = localStorage.getItem("activeCadet");
+            if (savedCadetJson) {
+                try {
+                    currentCadet = JSON.parse(savedCadetJson);
+                    if (currentCadet.photoUrl) {
+                        evalFinalPhoto.src = currentCadet.photoUrl;
+                    }
+                    // Save score to cadet data
+                    currentCadet.score = percentage;
+                    localStorage.setItem("activeCadet", JSON.stringify(currentCadet));
+                } catch (e) {}
+            }
+            
+            if (evalFinalScoreDiv) {
+                evalFinalScoreDiv.innerText = `COMPETENCY RATING: ${percentage}%`;
+            }
+            
+            typewriterText("UPDATING LEDGER... EVALUATION 01 VALIDATED.", evalFinalLog, () => {
+                if (percentage >= 90) {
+                    evalFinalVerdict.innerText = "STATUS: TIER 1 CLEARANCE GRANTED";
+                    evalFinalVerdict.className = "eval-final-verdict tier-1-clearance";
+                    localStorage.setItem("perfectEvaluation", "true");
+                } else {
+                    evalFinalVerdict.innerText = "STATUS: REMEDIAL ACTION REQUIRED";
+                    evalFinalVerdict.className = "eval-final-verdict remedial-action";
+                }
+            });
+        }, 800);
+    }, 400);
+}
+
+function typewriterText(text, element, callback) {
+    element.innerText = "";
+    let i = 0;
+    const speed = 40;
+    function type() {
+        if (i < text.length) {
+            element.innerText += text.charAt(i);
+            i++;
+            setTimeout(type, speed);
+        } else if (callback) {
+            setTimeout(callback, 500);
+        }
+    }
+    type();
+}
+
+if (evalReturnBtn) {
+    evalReturnBtn.addEventListener("click", () => {
+        evalSection.classList.add("hidden");
+        // Launch dashboard
+        const savedCadetJson = localStorage.getItem("activeCadet");
+        if (savedCadetJson) {
+            try {
+                launchDashboard(JSON.parse(savedCadetJson));
+            } catch (e) {}
+        }
+    });
+}
+
+

@@ -32,10 +32,10 @@
             </div>
 
             <nav class="academic-nav-links">
-                <a href="#academy" class="academic-nav-item" id="nav-academy-btn">The Academy</a>
-                <a href="#curriculum" class="academic-nav-item nav-item-active" id="nav-curriculum-btn">Curriculum</a>
+                <a href="environment.html" class="academic-nav-item" id="nav-simulations-btn">Simulations</a>
+                <a href="#evaluation" class="academic-nav-item" id="nav-evaluation-btn">Evaluation</a>
                 <a href="#journal" class="academic-nav-item" id="nav-journal-btn">Journal</a>
-                <a href="#admissions" class="academic-nav-item" id="nav-admissions-btn">Admissions</a>
+                <a href="#profile" class="academic-nav-item" id="nav-profile-btn">Profile</a>
             </nav>
         </header>
 
@@ -126,195 +126,242 @@
         </div>
     </section>
 
-    <!-- Operating Manual & Telemetry SOP Modal -->
-    <div id="manual-modal" class="modal-backdrop hidden">
-        <div class="modal-card">
-            <div class="modal-header">
-                <div>
-                    <span class="modal-badge">SOP // NAVAL_STD_704</span>
-                    <h3>Auxiliary Generator Operating Manual</h3>
+    <!-- ── REGISTRY & BIOMETRIC CAPTURE PORTAL ── -->
+    <div id="registry-portal" class="registry-backdrop hidden">
+        <video class="video-bg" autoplay muted loop playsinline>
+            <source src="assets/bg-video-water.mp4" type="video/mp4">
+        </video>
+        <div class="landing-ambient-overlay" style="opacity: 0.6;"></div>
+        <div class="registry-panel" id="registry-panel">
+            
+            <!-- Left Side: The Registry -->
+            <div class="registry-form-side" id="registry-form-side">
+                <div class="registry-header">
+                    <span class="registry-badge">AUTHORIZATION REQUIRED</span>
+                    <h2 class="registry-title">Enter the Academy</h2>
+                    <p class="registry-desc">Please provide your credentials for clearance.</p>
                 </div>
-                <button class="modal-close-btn" id="close-manual-btn">&times;</button>
+
+                <div class="registry-input-group">
+                    <label for="reg-name">Legal Name</label>
+                    <input type="text" id="reg-name" class="registry-input" placeholder="e.g. A. Sterling" autocomplete="off" spellcheck="false">
+                </div>
+
+                <div class="registry-input-group">
+                    <label for="reg-designation">Maritime Designation</label>
+                    <select id="reg-designation" class="registry-select">
+                        <option value="" disabled selected>Select Rank</option>
+                        <option value="Cadet">Cadet</option>
+                        <option value="Third Officer">Third Officer</option>
+                        <option value="Chief Engineer">Chief Engineer</option>
+                        <option value="Captain">Captain</option>
+                    </select>
+                </div>
             </div>
-            <div class="modal-body">
-                <div class="manual-section">
-                    <h4>1. Critical Parameter Stabilizations</h4>
-                    <p>Prior to generator breaker synchronization, telemetry must remain strictly within nominal
-                        envelopes:</p>
-                    <ul class="manual-list">
-                        <li><strong>Oil Pressure:</strong> 40 – 60 bar (Main bearing lubrication line).</li>
-                        <li><strong>Core Temperature:</strong> 70 – 85°C (Cylinder jacket cooling. Dynamic adjustments
-                            applied under tropical sea conditions).</li>
-                        <li><strong>Generator Voltage:</strong> Exactly 220 V (Auxiliary alternator output).</li>
-                    </ul>
+
+            <!-- Right Side: Biometric Capture -->
+            <div class="biometric-capture-side" id="biometric-capture-side">
+                
+                <!-- Shield overlay before camera initialized -->
+                <div class="ambient-shield" id="ambient-shield">
+                    <div class="shield-gradient"></div>
+                    <button class="init-optics-btn" id="init-optics-btn">Initialize Optics</button>
                 </div>
-                <div class="manual-section">
-                    <h4>2. Generator Startup Sequence (Strict Order)</h4>
-                    <div class="manual-steps-grid">
-                        <div class="manual-step-item"><span>01</span> Pre-lube Pump</div>
-                        <div class="manual-step-item"><span>02</span> Cooling Water</div>
-                        <div class="manual-step-item"><span>03</span> Start Air Valve</div>
-                        <div class="manual-step-item"><span>04</span> Fuel Supply</div>
-                        <div class="manual-step-item"><span>05</span> Synchronize Breaker</div>
+
+                <!-- Camera Container -->
+                <div class="camera-container" id="camera-container">
+                    <video id="camera-feed" class="camera-feed" autoplay playsinline muted></video>
+                    <canvas id="camera-canvas" class="hidden"></canvas>
+                    <img id="captured-photo" class="captured-photo hidden" alt="Captured ID">
+                    
+                    <!-- Leica-style viewfinder overlay -->
+                    <div class="leica-viewfinder" id="leica-viewfinder">
+                        <div class="viewfinder-circle"></div>
+                        <div class="vf-tick vf-top"></div>
+                        <div class="vf-tick vf-bottom"></div>
+                        <div class="vf-tick vf-left"></div>
+                        <div class="vf-tick vf-right"></div>
                     </div>
+
+                    <!-- Watermark stamp (appears after capture) -->
+                    <div class="auth-watermark hidden" id="auth-watermark">
+                        <div class="watermark-status">TRQ // AUTHENTICATED</div>
+                        <div class="watermark-details">
+                            <span id="wm-time"></span> • <span id="wm-id"></span>
+                        </div>
+                    </div>
+
+                    <button class="capture-btn" id="capture-btn">Capture</button>
+                    <!-- White flash element -->
+                    <div class="camera-flash" id="camera-flash"></div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" id="modal-cancel-btn">Dismiss</button>
-                <button class="btn btn-primary" id="modal-engage-btn">Proceed to Cadet Authorization ↗</button>
+
             </div>
         </div>
     </div>
+
 
     <div class="transition-overlay" id="transition-overlay"></div>
 
     <div id="simulator-wrapper">
         <div class="container" id="main-container">
-            <header class="app-header">
-                <div class="brand-title">
-                    <span class="brand-logo-text">TORQUE</span>
-                    <span class="brand-divider">//</span>
-                    <span class="brand-subtitle">MARINE COMMAND DECK</span>
-                    <span class="brand-badge">Sim v2.4</span>
-                </div>
-                <div class="header-telemetry-meta">
-                    <div class="meta-item">
-                        <span class="meta-dot"></span>
-                        <span>GRID: <strong id="grid-status-text">STANDBY</strong></span>
-                    </div>
-                    <div class="meta-item">
-                        <span class="meta-icon">⏱</span>
-                        <span id="zulu-clock-display">00:00:00 UTC</span>
-                    </div>
-                </div>
-                <div id="officer-display" class="officer-badge hidden">
-                    <span class="officer-icon">⚓</span>
-                    Officer on Watch: <span id="cadet-name-display">--</span>
-                </div>
-            </header>
+        </div>
+    </div>
 
-            <div id="login-section">
-                <div class="login-card-glass">
-                    <div class="login-badge-header">
-                        <span class="auth-security-tag">SOP // SECURE_AUTH_MODULE</span>
-                        <span class="auth-status-dot"></span>
-                    </div>
-                    <div class="login-hero">
-                        <h2>Cadet Authorization Portal</h2>
-                        <p>Authenticate operational watch credentials to initialize auxiliary generator synchronization
-                            controls.</p>
-                    </div>
-
-                    <div class="preset-cadet-tags">
-                        <span class="preset-tag-label">QUICK ASSIGN:</span>
-                        <button type="button" class="preset-cadet-btn" data-name="Cadet Elena Rostova">Cadet
-                            Rostova</button>
-                        <button type="button" class="preset-cadet-btn" data-name="Watch Officer Vance">Officer
-                            Vance</button>
-                        <button type="button" class="preset-cadet-btn" data-name="Chief Eng. Wei Chen">Chief
-                            Chen</button>
-                    </div>
-
-                    <form id="cadet-form">
-                        <div class="form-group">
-                            <label for="cadet-name">Officer Designation & Rank:</label>
-                            <div class="input-with-icon">
-                                <span class="input-icon">👤</span>
-                                <input type="text" id="cadet-name" placeholder="e.g. Cadet Elena Rostova"
-                                    autocomplete="off">
-                            </div>
-                            <div id="name-error" class="error-message">Authorization Error: Name must contain at least 3
-                                characters.</div>
+    <!-- Old login section removed -->
+    <div id="profile-section" class="hidden">
+                <video class="video-bg" autoplay muted loop playsinline>
+                    <source src="assets/bg-video-water.mp4" type="video/mp4">
+                </video>
+                <div class="landing-ambient-overlay" style="background: rgba(0, 0, 0, 0.5);"></div>
+                <div class="profile-dashboard-grid" style="position: relative; z-index: 2;">
+                    
+                    <!-- Left Column: Profile Details & Actions -->
+                    <div class="profile-dashboard-left">
+                        <div class="profile-nav-back">
+                            <button class="btn-text-back" id="nav-back-home">
+                                &larr; RETURN TO ACADEMY
+                            </button>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-auth-submit">
-                            <span>Initialize Duty Station</span>
-                            <span class="btn-arrow">↗</span>
-                        </button>
-                    </form>
 
-                    <div class="login-footer-links">
-                        <button type="button" class="login-back-btn" id="login-return-landing-btn">← Return to Bridge
-                            Overview</button>
+                        <div class="profile-header">
+                            <h2 class="profile-name" id="dash-name">--</h2>
+                            <p class="profile-title" id="dash-title">--</p>
+                        </div>
+                        
+                        <div class="profile-stats-grid">
+                            <div class="stat-card">
+                                <span class="stat-label">SERVICE ID</span>
+                                <span class="stat-value" id="dash-id">--</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-label">STATUS</span>
+                                <span class="stat-value stat-active">ACTIVE DUTY</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-label">EVAL SCORE</span>
+                                <span class="stat-value" id="dash-eval-score">PENDING</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-label">CLEARANCE</span>
+                                <span class="stat-value">LEVEL 3</span>
+                            </div>
+                        </div>
+
+                        <div class="profile-actions-panel">
+                            <button class="btn btn-ghost" id="download-id-btn">
+                                <span>[DOWNLOAD ID CARD]</span>
+                            </button>
+                        </div>
                     </div>
+
+                    <!-- Right Column: Tactical ID Card -->
+                    <div class="profile-dashboard-right">
+                        <div class="id-card-wrapper" id="operator-id-card">
+                            <div class="id-card-noise"></div>
+                            <div class="id-card-header">
+                                <div class="id-card-dots">
+                                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                                </div>
+                                <div class="id-card-large-num">01.</div>
+                            </div>
+                            
+                            <div class="id-card-body">
+                                <div class="id-card-photo-container">
+                                    <img src="" id="id-card-photo" alt="Operator Photo">
+                                </div>
+                                
+                                <div class="id-card-details">
+                                    <div class="id-field">
+                                        <span class="id-label">CALL SIGN</span>
+                                        <span class="id-value" id="id-card-name">--</span>
+                                    </div>
+                                    
+                                    <div class="id-field">
+                                        <span class="id-label">TITLE</span>
+                                        <span class="id-value" id="id-card-title">--</span>
+                                    </div>
+                                    
+                                    <div class="id-status-box">
+                                        <div class="id-checkbox">☑</div>
+                                        <div class="id-status-text">
+                                            <span>[OP DURATION] / ACTIVE</span>
+                                            <span>ADHERENCE TO OPERATIONAL DIRECTIVES REQUIRED</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="id-card-divider"></div>
+                                    <div class="id-card-type">OPERATOR ID CARD</div>
+                                </div>
+                            </div>
+                            
+                            <div class="id-card-footer">
+                                <div class="id-footer-left">
+                                    <span class="id-footer-title">TORQUE ACADEMY</span>
+                                    <span class="id-footer-sub">GLOBAL OPERATIONS</span>
+                                </div>
+                                <div class="id-footer-right">
+                                    THIS CREDENTIAL REMAINS THE PROPERTY OF TORQUE AND MUST BE SURRENDERED UPON TERMINATION OF CONTRACT OR UPON REQUEST BY AUTHORIZED PERSONNEL
+                                </div>
+                            </div>
+                            
+                            <div class="id-card-barcode"></div>
+                        </div>
+                    </div>
+                    
                 </div>
             </div>
 
-            <div id="app-section" class="content-body hidden">
-                <div class="weather-banner" id="weather-container">
-                    <div class="weather-info">
-                        <span class="weather-tag">Live Telemetry</span>
-                        <span id="weather-text">Connecting to Maritime Meteorological Service...</span>
-                    </div>
-                    <span id="weather-rule-badge" class="weather-tag weather-rule-tag">Standard Thresholds</span>
-                </div>
+    <div id="evaluation-section" class="hidden">
+        <video class="video-bg" autoplay muted loop playsinline>
+            <source src="assets/bg-video-water.mp4" type="video/mp4">
+        </video>
+        <div class="landing-ambient-overlay" style="opacity: 0.6;"></div>
 
-                <div class="dashboard-panel">
-                    <div class="section-header">
-                        <div>
-                            <h3 class="section-title">
-                                <span class="section-title-dot"></span>
-                                <span>Engine System Stabilization</span>
-                            </h3>
-                            <p class="section-subtitle">Adjust valves and regulators to bring hydraulic, thermal, and
-                                electrical telemetry within operational safety margins.</p>
-                        </div>
-                        <div class="actions-toolbar">
-                            <button class="btn btn-primary" id="verify-systems-btn">
-                                <span>Verify & Lock Parameters (.every())</span>
-                            </button>
-                            <button class="btn btn-secondary" id="scramble-params-btn"
-                                title="Simulate sudden turbulence / parameter drift">
-                                <span>Turbulence Drift</span>
-                            </button>
-                        </div>
+        <div class="eval-card-container">
+            <div class="eval-card" id="eval-card">
+                <div class="tension-timer-line" id="tension-line"></div>
+                
+                <div class="eval-question-area" id="eval-question-area">
+                    <div class="eval-evidence-block">
+                        <span class="evidence-text" id="eval-evidence">--</span>
                     </div>
-                    <div class="gauges-grid" id="gauges-container"></div>
+                    <h2 class="eval-scenario-text" id="eval-question-text">--</h2>
                 </div>
-
-                <div class="startup-sequence-panel">
-                    <div class="section-header">
-                        <div>
-                            <h3 class="section-title">
-                                <span class="section-title-dot"></span>
-                                <span>Generator Synchronization Sequence</span>
-                            </h3>
-                            <p class="section-subtitle">Execute standard operating procedures once hydraulics, thermal,
-                                and electrical telemetry are locked.</p>
-                        </div>
-                    </div>
-                    <div id="sequence-lock-banner" class="sequence-status-lock">
-                        <span>LOCKED // System parameters must be stabilized and verified before synchronization.</span>
-                    </div>
-                    <div class="sequence-grid" id="sequence-buttons-container"></div>
-                </div>
-
-                <div class="terminal-container">
-                    <div class="terminal-header">
-                        <div class="terminal-header-left">
-                            <div class="terminal-dots">
-                                <span class="terminal-dot dot-red"></span>
-                                <span class="terminal-dot dot-yellow"></span>
-                                <span class="terminal-dot dot-green"></span>
-                            </div>
-                            <span class="terminal-title">TORQUE_OS // TELEMETRY_STREAM</span>
-                        </div>
-                        <span id="log-count" class="terminal-count-badge">0 events</span>
-                    </div>
-                    <ul class="terminal-body" id="terminal-logs"></ul>
-                </div>
-
-                <footer class="simulator-footer">
-                    <button class="btn btn-danger" id="emergency-reset-btn">
-                        <span>⚠️ Emergency Trip / System Reset</span>
+                
+                <div class="eval-options-stack" id="eval-options-stack">
+                    <button class="eval-option" data-index="1">
+                        <span class="opt-num">1</span>
+                        <span class="opt-text">Option 1</span>
                     </button>
-                    <div>
-                        <button class="btn-link" id="switch-cadet-btn">End Shift & Logout</button>
-                    </div>
-                </footer>
+                    <button class="eval-option" data-index="2">
+                        <span class="opt-num">2</span>
+                        <span class="opt-text">Option 2</span>
+                    </button>
+                    <button class="eval-option" data-index="3">
+                        <span class="opt-num">3</span>
+                        <span class="opt-text">Option 3</span>
+                    </button>
+                    <button class="eval-option" data-index="4">
+                        <span class="opt-num">4</span>
+                        <span class="opt-text">Option 4</span>
+                    </button>
+                </div>
+
+                <div class="eval-final-screen hidden" id="eval-final-screen">
+                    <img src="" id="eval-final-photo" class="eval-final-photo" alt="Cadet">
+                    <div class="eval-final-log" id="eval-final-log"></div>
+                    <div class="eval-final-score" id="eval-final-score" style="font-size: 2rem; font-family: 'Outfit', sans-serif; font-weight: 600; color: #fff; margin: 16px 0;"></div>
+                    <div class="eval-final-verdict" id="eval-final-verdict"></div>
+                    <button class="btn btn-ghost" id="eval-return-btn" style="margin-top: 40px; border-color: rgba(255,255,255,0.2);">
+                        <span>[ RETURN TO DASHBOARD ]</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="script.js"></script>
 </body>
 
