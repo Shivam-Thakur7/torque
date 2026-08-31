@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TORQUE — Environment View</title>
+    <meta name="description" content="Global port intelligence with live weather telemetry, reactive atmosphere, and maritime navigation data.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Italiana&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <section id="landing-section">
+        <video class="video-bg" autoplay muted loop playsinline>
+            <source src="assets/bg-video-water.mp4" type="video/mp4">
+        </video>
+
+
+        <!-- Top Navigation Bar -->
+        <div class="hero-overlay">
+            <nav class="top-nav" style="justify-content: flex-end;">
+                <a href="index.html" class="cadet-login-pill-btn">Back to Bridge</a>
+            </nav>
+        </div>
+
+        <!-- ═══ PORT NAVIGATOR LAYER ═══ -->
+
+        <!-- Atmosphere reactive overlay (grain/monochrome) -->
+        <div class="atmosphere-overlay" id="atmosphere-overlay"></div>
+
+        <!-- Dial flash on port select -->
+        <div class="dial-flash" id="dial-flash"></div>
+
+        <!-- Kinetic Port Dial — left edge arc -->
+        <div class="port-dial" id="port-dial">
+            <svg xmlns="http://www.w3.org/2000/svg" width="360" preserveAspectRatio="none"></svg>
+        </div>
+
+        <!-- Dial navigation arrows -->
+        <div class="dial-arrows">
+            <button class="dial-arrow-btn" id="dial-prev" aria-label="Previous port">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+            </button>
+            <button class="dial-arrow-btn" id="dial-next" aria-label="Next port">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Wireframe Coastline SVG — center -->
+        <div class="coastline-display">
+            <svg id="coastline-svg" class="coastline-svg" viewBox="0 0 580 500" preserveAspectRatio="xMidYMid meet">
+                <path id="coastline-path" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </div>
+
+        <!-- Port Identity — center text -->
+        <div class="port-identity">
+            <div class="port-hero-island-wrap">
+                <img id="port-hero-island-img" class="port-hero-island-img" src="assets/netherlands.png" alt="Island silhouette">
+            </div>
+            <h2 class="port-name" id="port-label">Rotterdam</h2>
+            <span class="port-country-text" id="port-country">◉  Netherlands</span>
+        </div>
+
+        <!-- Glassmorphic Intelligence Panes — right side -->
+        <div class="intel-panes">
+            <div class="intel-card" id="intel-temp">
+                <span class="intel-dot nominal"></span>
+                <span class="intel-label">Sea Surface Temp</span>
+                <span class="intel-value nominal">—</span>
+            </div>
+            <div class="intel-card" id="intel-wind">
+                <span class="intel-dot nominal"></span>
+                <span class="intel-label">Wind Conditions</span>
+                <span class="intel-value nominal">—</span>
+            </div>
+            <div class="intel-card" id="intel-traffic">
+                <span class="intel-dot nominal"></span>
+                <span class="intel-label">Traffic Density</span>
+                <span class="intel-value nominal">—</span>
+            </div>
+            <div class="intel-card" id="intel-tide">
+                <span class="intel-dot nominal"></span>
+                <span class="intel-label">Tidal State</span>
+                <span class="intel-value nominal">—</span>
+            </div>
+            <div class="intel-card" id="intel-hazards">
+                <span class="intel-dot nominal"></span>
+                <span class="intel-label">Nav Hazards</span>
+                <span class="intel-value nominal">—</span>
+            </div>
+            <div class="intel-card" id="intel-visibility">
+                <span class="intel-dot nominal"></span>
+                <span class="intel-label">Visibility</span>
+                <span class="intel-value nominal">—</span>
+            </div>
+        </div>
+
+    </section>
+
+    <script src="port-navigator.js"></script>
+</body>
+
+</html>

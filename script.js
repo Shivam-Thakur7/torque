@@ -2,9 +2,26 @@ const landingSection = document.getElementById("landing-section");
 const simulatorWrapper = document.getElementById("simulator-wrapper");
 const mainContainer = document.getElementById("main-container");
 const transitionOverlay = document.getElementById("transition-overlay");
-const enterSimBtn = document.getElementById("enter-sim-btn");
 
-enterSimBtn.addEventListener("click", () => {
+// Hero action triggers
+const cadetLoginBtn = document.getElementById("cadet-login-btn");
+const engageProtocolBtn = document.getElementById("engage-protocol-btn");
+const scrollInitBtn = document.getElementById("scroll-init-btn");
+const enterSimBtn = document.getElementById("enter-sim-btn");
+const viewManualBtn = document.getElementById("view-manual-btn");
+const manualModal = document.getElementById("manual-modal");
+const closeManualBtn = document.getElementById("close-manual-btn");
+const modalCancelBtn = document.getElementById("modal-cancel-btn");
+const modalEngageBtn = document.getElementById("modal-engage-btn");
+const apiWeatherData = document.getElementById("api-weather-data");
+
+const navModulesBtn = document.getElementById("nav-modules-btn");
+const navTelemetryBtn = document.getElementById("nav-telemetry-btn");
+const navLogbookBtn = document.getElementById("nav-logbook-btn");
+
+const enterLandingSimulation = () => {
+    if (manualModal) manualModal.classList.add("hidden");
+    if (!landingSection || landingSection.style.display === "none") return;
     transitionOverlay.classList.add("active");
 
     setTimeout(() => {
@@ -18,7 +35,197 @@ enterSimBtn.addEventListener("click", () => {
             }, 150);
         }, 300);
     }, 650);
+};
+
+// Hook up entry buttons
+[cadetLoginBtn, engageProtocolBtn, scrollInitBtn, enterSimBtn, modalEngageBtn].forEach(btn => {
+    if (btn) btn.addEventListener("click", enterLandingSimulation);
 });
+
+// Manual SOP modal triggers
+if (viewManualBtn) {
+    viewManualBtn.addEventListener("click", () => {
+        if (manualModal) manualModal.classList.remove("hidden");
+    });
+}
+
+[closeManualBtn, modalCancelBtn].forEach(btn => {
+    if (btn) {
+        btn.addEventListener("click", () => {
+            if (manualModal) manualModal.classList.add("hidden");
+        });
+    }
+});
+
+// Close modal on backdrop click
+if (manualModal) {
+    manualModal.addEventListener("click", (e) => {
+        if (e.target === manualModal) manualModal.classList.add("hidden");
+    });
+}
+
+// Academic Nav links opening manual or duty portal
+const navAcademyBtn = document.getElementById("nav-academy-btn");
+const navCurriculumBtn = document.getElementById("nav-curriculum-btn");
+const navJournalBtn = document.getElementById("nav-journal-btn");
+const navAdmissionsBtn = document.getElementById("nav-admissions-btn");
+
+[navAcademyBtn, navCurriculumBtn, navJournalBtn, navAdmissionsBtn, navModulesBtn, navTelemetryBtn, navLogbookBtn].forEach(btn => {
+    if (btn) {
+        btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            if (manualModal) manualModal.classList.remove("hidden");
+        });
+    }
+});
+
+// ════════════════════════════════════════════════════════════════════
+//  CURRICULUM MODULE CAROUSEL INTERACTION
+// ════════════════════════════════════════════════════════════════════
+const MODULES_DATA = [
+    {
+        subtitle: "MODULE 01",
+        title: "Auxiliary Systems.",
+        desc: "A comprehensive study of marine power generation. Master the principles of vessel energy distribution and engine synchronization within a high-fidelity, interactive environment."
+    },
+    {
+        subtitle: "MODULE 02",
+        title: "Vessel Stability.",
+        desc: "Precision hydrodynamics and payload displacement analysis. Evaluate ballast distributions and dynamic equilibrium states during oceanic transit."
+    },
+    {
+        subtitle: "MODULE 03",
+        title: "Distress Comms.",
+        desc: "GMDSS protocol mastery and maritime emergency relays. Execute urgent distress frequencies and emergency bridge synchronization under severe weather conditions."
+    }
+];
+
+let activeModuleIndex = 0;
+const heroSubtitle = document.getElementById("hero-subtitle");
+const heroTitle = document.getElementById("hero-title");
+const heroDesc = document.getElementById("hero-desc");
+const modulePrevBtn = document.getElementById("module-prev-btn");
+const moduleNextBtn = document.getElementById("module-next-btn");
+const curriculumCards = document.querySelectorAll(".curriculum-card");
+
+const switchModule = (index) => {
+    activeModuleIndex = (index + MODULES_DATA.length) % MODULES_DATA.length;
+    const data = MODULES_DATA[activeModuleIndex];
+
+    if (heroTitle && heroSubtitle && heroDesc) {
+        heroTitle.style.opacity = "0";
+        heroTitle.style.transform = "translateY(8px)";
+        heroSubtitle.style.opacity = "0";
+        heroDesc.style.opacity = "0";
+
+        setTimeout(() => {
+            heroSubtitle.textContent = data.subtitle;
+            heroTitle.textContent = data.title;
+            heroDesc.textContent = data.desc;
+
+            heroSubtitle.style.opacity = "1";
+            heroTitle.style.opacity = "1";
+            heroTitle.style.transform = "translateY(0)";
+            heroDesc.style.opacity = "1";
+        }, 180);
+    }
+
+    curriculumCards.forEach((card, idx) => {
+        if (idx === activeModuleIndex) {
+            card.classList.remove("card-inactive");
+            card.classList.add("card-active");
+        } else {
+            card.classList.remove("card-active");
+            card.classList.add("card-inactive");
+        }
+    });
+};
+
+if (modulePrevBtn) {
+    modulePrevBtn.addEventListener("click", () => switchModule(activeModuleIndex - 1));
+}
+if (moduleNextBtn) {
+    moduleNextBtn.addEventListener("click", () => switchModule(activeModuleIndex + 1));
+}
+
+curriculumCards.forEach((card, idx) => {
+    card.addEventListener("click", () => switchModule(idx));
+});
+
+// Live Weather API fetch for bottom hero data bar
+const fetchHeroWeatherTelemetry = async () => {
+    if (!apiWeatherData) return;
+    try {
+        const response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=18.92&longitude=72.83&current_weather=true");
+        if (response.ok) {
+            const data = await response.json();
+            const temp = data.current_weather.temperature;
+            const wind = data.current_weather.windspeed;
+            apiWeatherData.innerText = `${temp}°C / ${wind}km/h Wind`;
+        } else {
+            apiWeatherData.innerText = "28°C / 14km/h Wind";
+        }
+    } catch (err) {
+        apiWeatherData.innerText = "28°C / 14km/h Wind";
+    }
+};
+
+fetchHeroWeatherTelemetry();
+
+// Return to landing overview from login
+const loginReturnLandingBtn = document.getElementById("login-return-landing-btn");
+if (loginReturnLandingBtn) {
+    loginReturnLandingBtn.addEventListener("click", () => {
+        transitionOverlay.classList.add("active");
+        setTimeout(() => {
+            simulatorWrapper.classList.remove("visible");
+            mainContainer.classList.remove("reveal");
+            landingSection.style.display = "";
+            setTimeout(() => {
+                transitionOverlay.classList.remove("active");
+            }, 300);
+        }, 650);
+    });
+}
+
+// Preset cadet rank/name quick buttons
+document.querySelectorAll(".preset-cadet-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        const cadetNameInput = document.getElementById("cadet-name");
+        const cadetNameError = document.getElementById("name-error");
+        if (cadetNameInput) {
+            cadetNameInput.value = btn.getAttribute("data-name") || "";
+            cadetNameInput.focus();
+            if (cadetNameError) cadetNameError.style.display = "none";
+        }
+    });
+});
+
+// Live Zulu Clock updater
+const zuluClockDisplay = document.getElementById("zulu-clock-display");
+const updateZuluClock = () => {
+    if (!zuluClockDisplay) return;
+    const now = new Date();
+    const utcHours = String(now.getUTCHours()).padStart(2, "0");
+    const utcMins = String(now.getUTCMinutes()).padStart(2, "0");
+    const utcSecs = String(now.getUTCSeconds()).padStart(2, "0");
+    zuluClockDisplay.innerText = `${utcHours}:${utcMins}:${utcSecs} UTC`;
+};
+setInterval(updateZuluClock, 1000);
+updateZuluClock();
+
+// Allow double-clicking or pressing Enter / Space to enter simulation
+if (landingSection) {
+    landingSection.addEventListener("dblclick", enterLandingSimulation);
+}
+
+window.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.code === "Space") && landingSection && landingSection.style.display !== "none" && (!manualModal || manualModal.classList.contains("hidden"))) {
+        enterLandingSimulation();
+    }
+});
+
+
 
 let engineParameters = [
     {
@@ -303,6 +510,20 @@ const verifyEngineSystems = () => {
 };
 
 const updateStabilizationState = () => {
+    const gridStatusText = document.getElementById("grid-status-text");
+    if (gridStatusText) {
+        if (currentStepIndex === correctSequence.length) {
+            gridStatusText.innerText = "ONLINE // SYNCHRONIZED";
+            gridStatusText.style.color = "var(--accent-green)";
+        } else if (isSystemStabilized) {
+            gridStatusText.innerText = "STABILIZED // READY";
+            gridStatusText.style.color = "var(--accent-cyan)";
+        } else {
+            gridStatusText.innerText = "STANDBY";
+            gridStatusText.style.color = "var(--text-muted)";
+        }
+    }
+
     if (isSystemStabilized) {
         sequenceLockBanner.className = "sequence-status-lock unlocked";
         sequenceLockBanner.innerHTML = "<span>UNLOCKED // System parameters synchronized. Proceed with sequential startup below.</span>";
