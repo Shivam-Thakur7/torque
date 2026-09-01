@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oceanic Mayday Protocol</title>
+    <!-- Google Fonts for that premium modern look -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Live Video Background Overlay -->
+    <div class="video-container">
+        <video autoplay loop muted playsinline id="bg-video">
+            <!-- Ensure your video file is named exactly ocean.mp4 and is in the same folder -->
+            <source src="ocean.mp4" type="video/mp4">
+        </video>
+        <!-- Dark overlay so text remains readable -->
+        <div class="video-overlay"></div>
+    </div>
+
+    <div class="glass-container">
+        <div id="mayday-section">
+            <div class="mayday-header">
+                <h2 class="title-text">Distress Protocol</h2>
+                <div id="mayday-timer" class="timer-text">00:60</div>
+            </div>
+            
+            <div class="distress-scenario">
+                Uncontained fire in engine room. Draft distress message immediately.
+            </div>
+
+            <form id="mayday-form">
+                <div class="grid">
+                    <div class="input-group">
+                        <label>MMSI NUMBER</label>
+                        <input type="number" id="distress-mmsi" placeholder="9 Digits" required>
+                    </div>
+                    <div class="input-group">
+                        <label class="flex-label">
+                            COORDINATES
+                            <span id="fetch-gps-btn" class="gps-btn">Fetch GPS</span>
+                        </label>
+                        <input type="text" id="distress-coords" placeholder="Lat/Long" required>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>NATURE OF DISTRESS</label>
+                    <select id="distress-nature" required>
+                        <option value="">Select Crisis</option>
+                        <option value="FIRE">Fire / Explosion</option>
+                        <option value="FLOODING">Flooding</option>
+                        <option value="PIRACY">Piracy / Attack</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>VOICE TRANSCRIPT (Must contain "MAYDAY" x3)</label>
+                    <textarea id="distress-transcript" rows="3" placeholder="Type broadcast..." required></textarea>
+                </div>
+
+                <span id="mayday-error" class="error-text"></span>
+                <button type="submit" class="primary-btn">Transmit Broadcast</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
