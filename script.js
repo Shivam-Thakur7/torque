@@ -48,7 +48,7 @@ const navCurriculumBtn = document.getElementById("nav-curriculum-btn");
 const navJournalBtn = document.getElementById("nav-journal-btn");
 const navAdmissionsBtn = document.getElementById("nav-admissions-btn");
 
-[navCurriculumBtn, navJournalBtn, navAdmissionsBtn, navModulesBtn, navTelemetryBtn, navLogbookBtn].forEach(btn => {
+[navCurriculumBtn, navAdmissionsBtn, navModulesBtn, navTelemetryBtn, navLogbookBtn].forEach(btn => {
     if (btn) {
         btn.addEventListener("click", (e) => {
             e.preventDefault();

@@ -2,7 +2,7 @@
 body {
     margin: 0;
     padding: 0;
-    font-family: 'Poppins', sans-serif;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -27,7 +27,7 @@ body {
     object-fit: cover; /* Ensures video fills the screen perfectly */
 }
 
-/* Dark teal gradient overlay to make the glass UI pop */
+/* Dark gradient overlay to make the glass UI pop */
 .video-overlay {
     position: absolute;
     top: 0;
@@ -35,21 +35,21 @@ body {
     width: 100%;
     height: 100%;
     background: linear-gradient(
-        rgba(4, 26, 35, 0.4), 
-        rgba(4, 26, 35, 0.6)
+        rgba(3, 8, 16, 0.6), 
+        rgba(3, 8, 16, 0.85)
     );
 }
 /* Glassmorphism Container */
 .glass-container {
     width: 600px;
-    background: rgba(255, 255, 255, 0.1); /* Highly transparent white */
-    backdrop-filter: blur(20px); /* The frosted glass effect */
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(18, 24, 32, 0.7); /* Match --bg-card */
+    backdrop-filter: blur(25px); /* The frosted glass effect */
+    -webkit-backdrop-filter: blur(25px);
+    border: 1px solid rgba(43, 57, 74, 0.6); /* Match --border-color */
     border-radius: 20px;
     padding: 40px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
-    color: #ffffff;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 0 0 25px rgba(255, 82, 82, 0.15);
+    color: #f0f4f8; /* Match --text-main */
 }
 
 /* Header & Typography */
@@ -57,7 +57,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    border-bottom: 1px solid rgba(43, 57, 74, 0.6);
     padding-bottom: 20px;
     margin-bottom: 25px;
 }
@@ -72,7 +72,8 @@ body {
 .timer-text {
     font-size: 28px;
     font-weight: 700;
-    color: #f7dca4; /* Sand color */
+    color: #ff5252; /* Match --accent-red */
+    font-variant-numeric: tabular-nums;
 }
 
 .distress-scenario {
@@ -96,7 +97,7 @@ label {
     font-weight: 600;
     letter-spacing: 1px;
     margin-bottom: 8px;
-    color: rgba(255, 255, 255, 0.8);
+    color: #8ca0b5; /* Match --text-muted */
     text-transform: uppercase;
 }
 
@@ -106,21 +107,21 @@ label {
 }
 
 .gps-btn {
-    color: #f7dca4;
+    color: #00d2ff; /* Match --accent-cyan */
     cursor: pointer;
     font-size: 11px;
     transition: 0.2s;
 }
-.gps-btn:hover { color: #ffffff; }
+.gps-btn:hover { color: #f0f4f8; text-shadow: 0 0 10px rgba(0, 210, 255, 0.4); }
 
 /* Frosted Inputs */
 input, select, textarea {
     width: 100%;
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    color: #ffffff;
+    background: rgba(26, 34, 45, 0.7); /* Match --bg-surface */
+    border: 1px solid rgba(43, 57, 74, 0.6);
+    color: #f0f4f8;
     padding: 12px 15px;
-    font-family: 'Poppins', sans-serif;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px;
     border-radius: 10px;
     box-sizing: border-box;
@@ -128,43 +129,46 @@ input, select, textarea {
     transition: 0.3s;
 }
 input:focus, select:focus, textarea:focus {
-    background: rgba(255, 255, 255, 0.25);
-    border-color: #ffffff;
+    background: rgba(34, 45, 61, 0.8);
+    border-color: #00d2ff;
+    box-shadow: 0 0 10px rgba(0, 210, 255, 0.15);
 }
-input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); }
-select option { background: #1a4f66; color: #fff; } /* Select dropdown styling */
+input::placeholder, textarea::placeholder { color: #8ca0b5; }
+select option { background: #121820; color: #f0f4f8; } /* Select dropdown styling */
 
 /* The Pill Button */
 .primary-btn {
     width: 100%;
-    background: #f7dca4; /* Exact sand color from your image */
-    color: #1a4f66; /* Deep ocean blue for contrast */
-    font-weight: 600;
+    background: #ff5252; /* Match --accent-red */
+    color: #070a0e; 
+    font-weight: 700;
     padding: 16px;
     margin-top: 15px;
     border: none;
     border-radius: 50px; /* Pill shape */
     cursor: pointer;
-    font-family: 'Poppins', sans-serif;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 16px;
     transition: all 0.2s ease;
+    box-shadow: 0 0 15px rgba(255, 82, 82, 0.2);
 }
 .primary-btn:hover:not(:disabled) {
-    background: #ffffff;
+    background: #ff6b6b;
     transform: translateY(-2px);
-    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    box-shadow: 0 5px 20px rgba(255, 82, 82, 0.4);
 }
 .primary-btn:disabled {
-    background: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 82, 82, 0.2);
+    color: rgba(240, 244, 248, 0.4);
     cursor: not-allowed;
+    box-shadow: none;
 }
 
 .error-text {
     display: block;
     margin-top: 10px;
     font-size: 13px;
-    color: #ff9e9e;
+    color: #ff5252;
     font-weight: 600;
     min-height: 18px;
 }
