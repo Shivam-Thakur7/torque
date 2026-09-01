@@ -587,9 +587,16 @@ function updateAtmosphere(weather, port) {
 
     if (!weather || weather.temperature === "--") return;
 
-    if (weather.condition === "Storm" || weather.windSpeed > 35) {
+    // High wind → turbulent
+    if (weather.windspeed > 30) {
         landing.classList.add("atmosphere-turbulent");
         if (atmosphereOverlay) atmosphereOverlay.classList.add("turbulent");
+    }
+
+    // Nighttime → monochrome
+    if (!weather.isDay) {
+        landing.classList.add("atmosphere-night");
+        if (atmosphereOverlay) atmosphereOverlay.classList.add("night");
     }
 }
 
