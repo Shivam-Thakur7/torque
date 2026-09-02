@@ -3,71 +3,238 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Oceanic Mayday Protocol</title>
+    <title>TORQUE — Oceanic Mayday Protocol</title>
+    <meta name="description" content="Maritime emergency distress broadcast system and GMDSS transmission protocol training module.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Italiana&family=JetBrains+Mono:wght@400;500;700&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Italiana&family=JetBrains+Mono:wght@400;500;600;700&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="mayday.css">
 </head>
 <body>
 
-    <!-- Live Video Background Overlay -->
+    <!-- ═══ LIVE MOVING OCEAN BACKGROUND ═══ -->
     <div class="video-container">
-        <video autoplay loop muted playsinline id="bg-video">
-            <!-- Ensure your video file is named exactly ocean.mp4 and is in the same folder -->
-            <source src="ocean.mp4" type="video/mp4">
+        <video autoplay loop muted playsinline id="bg-video" class="video-bg">
+            <source src="../assets/bg-video-water.mp4" type="video/mp4">
         </video>
-        <!-- Dark overlay so text remains readable -->
-        <div class="video-overlay"></div>
+        <!-- Ocean Ambient Vignette & Emergency Beacon Atmosphere -->
+        <div class="landing-ambient-overlay"></div>
+        <div class="emergency-ambient-glow" id="ambient-glow"></div>
+        <div class="water-caustics-layer"></div>
     </div>
 
-    <div class="glass-container">
-        <div id="mayday-section">
-            <a href="../index.html" style="color: white; text-decoration: none; display: inline-block; margin-bottom: 15px; font-weight: 600; font-size: 0.9em; opacity: 0.8;">&larr; Back to Home</a>
-            <div class="mayday-header">
-                <h2 class="title-text">Distress Protocol</h2>
-                <div id="mayday-timer" class="timer-text">00:60</div>
+    <!-- ═══ ACADEMIC TOP NAVIGATION (Matches TORQUE Website) ═══ -->
+    <header class="academic-top-nav">
+        <div class="nav-brand">
+            <a href="../index.html" class="brand-link">
+                <img src="../assets/logo.png" alt="Torque Logo" class="brand-anchor-img">
+            </a>
+            <div class="brand-subtext">
+                <span class="system-status-indicator"></span>
+                <span class="system-status-text">GMDSS CONSOLE v4.2 // ONLINE</span>
             </div>
-            
-            <div class="distress-scenario">
-                Uncontained fire in engine room. Draft distress message immediately.
-            </div>
+        </div>
 
-            <form id="mayday-form">
-                <div class="grid">
-                    <div class="input-group">
-                        <label>MMSI NUMBER</label>
-                        <input type="number" id="distress-mmsi" placeholder="9 Digits" required>
+        <nav class="academic-nav-links">
+            <a href="../environment.html" class="academic-nav-item" id="nav-simulations-btn">Simulations</a>
+            <a href="../index.html#evaluation" class="academic-nav-item" id="nav-evaluation-btn">Evaluation</a>
+            <a href="mayday.html" class="academic-nav-item nav-item-active" id="nav-mayday-btn">Mayday</a>
+            <a href="../index.html" class="cadet-back-btn">
+                <span>Back to Bridge</span>
+                <span class="btn-arrow">↗</span>
+            </a>
+        </nav>
+    </header>
+
+    <!-- ═══ MAIN DISTRESS PROTOCOL STAGE ═══ -->
+    <main class="mayday-stage">
+        
+        <!-- Left / Center: Distress Transmitter Console -->
+        <section class="mayday-console-card">
+            <div id="mayday-section">
+                <!-- Console Status Bar -->
+                <div class="console-status-bar">
+                    <div class="status-chip emergency-chip">
+                        <span class="chip-pulse"></span>
+                        <span>PRIORITY 1 DISTRESS</span>
                     </div>
-                    <div class="input-group">
-                        <label class="flex-label">
-                            COORDINATES
-                            <span id="fetch-gps-btn" class="gps-btn">Fetch GPS</span>
-                        </label>
-                        <input type="text" id="distress-coords" placeholder="Lat/Long" required>
+                    <div class="status-chip frequency-chip">
+                        <span>VHF CH 16 // 156.800 MHz</span>
+                    </div>
+                </div>
+
+                <!-- Header & Countdown HUD -->
+                <div class="mayday-header">
+                    <div class="header-titles">
+                        <h1 class="title-text">Distress Protocol</h1>
+                        <span class="subtitle-text">International Maritime GMDSS Emergency Broadcast</span>
+                    </div>
+                    <div class="timer-hud" id="timer-hud">
+                        <div class="timer-ring">
+                            <svg viewBox="0 0 100 100" class="timer-svg">
+                                <circle class="timer-track" cx="50" cy="50" r="44"></circle>
+                                <circle class="timer-progress" id="timer-progress-circle" cx="50" cy="50" r="44"></circle>
+                            </svg>
+                            <div class="timer-inner">
+                                <span class="timer-label">WINDOW</span>
+                                <span id="mayday-timer" class="timer-text">00:60</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
-                <div class="input-group">
-                    <label>NATURE OF DISTRESS</label>
-                    <select id="distress-nature" required>
-                        <option value="">Select Crisis</option>
-                        <option value="FIRE">Fire / Explosion</option>
-                        <option value="FLOODING">Flooding</option>
-                        <option value="PIRACY">Piracy / Attack</option>
-                    </select>
+                <!-- Scenario Incident Card -->
+                <div class="distress-scenario">
+                    <div class="scenario-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div class="scenario-body">
+                        <strong>INCIDENT TELEMETRY:</strong> Uncontained thermal runaway in Auxiliary Generator No. 2 with dense smoke progression. Draft immediate distress broadcast according to ITU-R M.541 standards.
+                    </div>
                 </div>
 
-                <div class="input-group">
-                    <label>VOICE TRANSCRIPT (Must contain "MAYDAY" x3)</label>
-                    <textarea id="distress-transcript" rows="3" placeholder="Type broadcast..." required></textarea>
-                </div>
+                <!-- Distress Form -->
+                <form id="mayday-form" autocomplete="off">
+                    <div class="grid">
+                        <div class="input-group">
+                            <label for="distress-mmsi">
+                                <span>MMSI IDENTIFIER</span>
+                                <span class="input-helper">9 Digits</span>
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="text" id="distress-mmsi" maxlength="9" placeholder="e.g. 412890123" inputmode="numeric" required>
+                                <span class="input-status-icon" id="mmsi-status"></span>
+                            </div>
+                        </div>
 
-                <span id="mayday-error" class="error-text"></span>
-                <button type="submit" class="primary-btn">Transmit Broadcast</button>
-            </form>
-        </div>
-    </div>
+                        <div class="input-group">
+                            <label class="flex-label" for="distress-coords">
+                                <span>VESSEL COORDINATES</span>
+                                <button type="button" id="fetch-gps-btn" class="gps-btn">
+                                    <span class="gps-btn-icon">◉</span>
+                                    <span class="gps-btn-text">Sync GPS</span>
+                                </button>
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="text" id="distress-coords" placeholder="Lat: --.---° N, Lng: --.---° E" required>
+                                <span class="input-status-icon" id="coords-status"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="distress-nature">NATURE OF CRISIS</label>
+                        <div class="select-wrapper">
+                            <select id="distress-nature" required>
+                                <option value="" disabled selected>Select GMDSS Distress Category</option>
+                                <option value="FIRE">Fire / Explosion in Machinery Space</option>
+                                <option value="FLOODING">Severe Ingress of Water / Flooding</option>
+                                <option value="PIRACY">Hostile Boarding / Piracy Threat</option>
+                                <option value="COLLISION">Vessel Collision / Structural Damage</option>
+                                <option value="SINKING">Critical Vessel List / Sinking Condition</option>
+                            </select>
+                            <span class="select-arrow">▾</span>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <div class="transcript-label-row">
+                            <label for="distress-transcript">VOICE BROADCAST TRANSCRIPT</label>
+                            <div class="mayday-badge-counter" id="mayday-badge-counter">
+                                <span class="badge-dot"></span>
+                                <span id="mayday-count-label">MAYDAY: 0/3</span>
+                            </div>
+                        </div>
+                        <div class="textarea-wrapper">
+                            <textarea id="distress-transcript" rows="3" placeholder="Transcribe voice call: 'MAYDAY MAYDAY MAYDAY THIS IS MV TORQUE...'" required></textarea>
+                            <!-- Audio visualizer bars for voice simulation -->
+                            <div class="audio-wave-strip" id="audio-wave-strip">
+                                <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+                                <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+                                <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="mayday-error" class="error-text"></div>
+
+                    <button type="submit" class="primary-btn" id="transmit-btn">
+                        <span class="btn-glow-pulse"></span>
+                        <span class="btn-text">Transmit Emergency Broadcast</span>
+                        <span class="btn-icon">⚡</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Right Side: Tactical Maritime Telemetry Panes (TORQUE Intel style) -->
+        <aside class="mayday-telemetry-sidebar">
+            <div class="telemetry-header">
+                <span class="telemetry-title">Distress Telemetry</span>
+                <span class="telemetry-badge">LIVE RELAY</span>
+            </div>
+
+            <div class="intel-card" id="intel-channel">
+                <span class="intel-dot active-pulse"></span>
+                <div class="intel-content">
+                    <span class="intel-label">VHF Guard Channel</span>
+                    <span class="intel-value highlight-cyan">CH 16 (156.800 MHz)</span>
+                </div>
+            </div>
+
+            <div class="intel-card" id="intel-sat">
+                <span class="intel-dot nominal"></span>
+                <div class="intel-content">
+                    <span class="intel-label">Satellite Uplink</span>
+                    <span class="intel-value">INMARSAT-C // ONLINE</span>
+                </div>
+            </div>
+
+            <div class="intel-card" id="intel-epirb">
+                <span class="intel-dot warning"></span>
+                <div class="intel-content">
+                    <span class="intel-label">EPIRB 406 Beacon</span>
+                    <span class="intel-value highlight-yellow">STANDBY ARMED</span>
+                </div>
+            </div>
+
+            <div class="intel-card" id="intel-coastguard">
+                <span class="intel-dot nominal"></span>
+                <div class="intel-content">
+                    <span class="intel-label">Nearest MRCC Sector</span>
+                    <span class="intel-value">Coast Guard North Ops</span>
+                </div>
+            </div>
+
+            <div class="intel-card" id="intel-dsc">
+                <span class="intel-dot nominal"></span>
+                <div class="intel-content">
+                    <span class="intel-label">DSC Encoder Status</span>
+                    <span class="intel-value">Class A // SYNCHRONIZED</span>
+                </div>
+            </div>
+
+            <!-- Quick distress protocol quick guide card -->
+            <div class="protocol-guide-card">
+                <div class="guide-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>Standard ITU Voice Format</span>
+                </div>
+                <div class="guide-body">
+                    <code>"MAYDAY MAYDAY MAYDAY — THIS IS [VESSEL NAME] — [MMSI] — [POSITION] — [NATURE OF DISTRESS]"</code>
+                </div>
+            </div>
+        </aside>
+
+    </main>
 
     <script src="mayday.js"></script>
 </body>
