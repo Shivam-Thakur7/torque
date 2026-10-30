@@ -417,112 +417,205 @@ Mongoose protects against injection by:
 
 ## MODULE 5: MONGODB & MONGOOSE OBJECT-DATA MODELING
 
-### Q41: What is MongoDB and how does it differ from Relational Databases (SQL)?
+### Q41: Why do we use MongoDB specifically in TORQUE rather than a traditional Relational Database (SQL)?
 **Answer:**
-MongoDB is a document-oriented, NoSQL database that stores data in flexible, JSON-like **BSON** (Binary JSON) documents.
-* **SQL (PostgreSQL/MySQL):** Rigid table schemas, rows, columns, foreign keys, and normalized joins (`JOIN`).
-* **MongoDB:** Dynamic schema, collections, BSON documents, nested sub-documents, and arrays. Excels at high-write throughput, horizontal sharding, and hierarchical or rapidly evolving data models.
+We selected MongoDB as our primary persistence layer for five concrete architectural reasons:
+1. **Document-Model Alignment with the MERN Stack:** Both our Express backend and React frontend communicate natively in JSON. MongoDB stores documents in BSON (Binary JSON). This eliminates the **Object-Relational Impedance Mismatch**—there is no need for complex SQL Object-Relational Mappings (ORMs) or converting rows and tables into nested JavaScript objects.
+2. **Hierarchical & Rich Curriculum Structures:** Each maritime curriculum topic contains complex nested arrays (e.g., `learningObjectives`, `keyCommands`, `verificationSteps`, `exercises`, `commonMistakes`). In SQL, modeling this would require 4 to 6 separate normalized tables with foreign keys and multi-table `JOIN` queries. In MongoDB, an entire topic is retrieved in a single, fast document read.
+3. **Embedded Sub-Documents for Cadet Portfolios:** In [`backend/src/models/User.js`](file:///d:/torque-main/backend/src/models/User.js), cadet document uploads (certificates, avatar paths, timestamps) are stored directly inside the user's document as an embedded array. This ensures atomic updates and immediate access without cross-table lookups.
+4. **Agile Schema Evolution without Downtime:** Maritime engineering guidelines and assessment criteria evolve rapidly. Adding new fields (e.g., telemetry logs or new simulation metrics) requires zero SQL table locks or complex `ALTER TABLE` migrations.
+5. **High Read Throughput for Concurrent Cadets:** In an academy simulator, multiple cadets simultaneously read curriculum data and submit test scores. MongoDB's memory-mapped storage engine (WiredTiger) and B-Tree indexing offer exceptional read throughput.
 
-### Q42: What is Mongoose and what benefits does it bring to a Node.js project?
+---
+
+### Q42: Exactly what kind of information does MongoDB store in TORQUE? Detail all collections and their document schemas.
 **Answer:**
-Mongoose is an Object Data Modeling (ODM) library for MongoDB and Node.js. It provides:
-1. **Schema enforcement** on top of MongoDB's schemaless nature.
-2. **Type casting and validation** (e.g., `required`, `minlength`, `enum`).
-3. **Middleware / Hooks** (`pre('save')`, `post('save')`).
-4. **Virtual properties and instance methods**.
-5. Built-in query building and population (`populate()`).
+TORQUE models two core business collections in MongoDB via Mongoose:
 
-### Q43: What is the structure of our project's `User` model? Show schema features.
+#### 1. `users` Collection ([`backend/src/models/User.js`](file:///d:/torque-main/backend/src/models/User.js))
+Stores cadet, instructor, and administrative credentials, identity, and academic activity:
+* **`name`** (`String`, Required, Trimmed): Full legal name of the cadet/officer.
+* **`email`** (`String`, Required, Unique, Lowercase, Indexed): Unique login identifier.
+* **`password`** (`String`, Required, Minlength 6): Salted and hashed password string (never plain text; hashed via `bcryptjs`).
+* **`role`** (`String`, Enum: `["student", "instructor", "admin"]`, Default: `"student"`): Role-Based Access Control flag.
+* **`profileImage`** (`String`, Default `""`): Relative file path or URL to the user's uploaded avatar image.
+* **`documents`** (`Array of Subdocuments`): Tracks files uploaded via Multer:
+  * `title` (`String`): Title of the certificate/record.
+  * `fileName` (`String`): Stored disk filename generated with timestamp suffix.
+  * `filePath` (`String`): Relative server path (`/uploads/...`).
+  * `fileType` (`String`): MIME type (e.g., `application/pdf`, `image/png`).
+  * `uploadedAt` (`Date`, Default `Date.now`): Upload timestamp.
+* **`createdAt` & `updatedAt`** (`Date`): Automatically injected by Mongoose `{ timestamps: true }`.
+
+#### 2. `topics` Collection ([`backend/src/models/Topic.js`](file:///d:/torque-main/backend/src/models/Topic.js))
+Stores the comprehensive maritime engineering and navigation curriculum (50 topics):
+* **`id`** (`String`, Unique, Required): Slug identifier (e.g., `"aux-generator-precheck"`, `"colregs-head-on"`).
+* **`title`** (`String`, Required): Title of the maritime topic.
+* **`category`** (`String`, Required, Enum): One of the 6 maritime assessment tracks:
+  * `auxiliary-power`, `marine-propulsion`, `marine-navigation`, `marine-colregs`, `marine-safety`, `marine-regulations`.
+* **`categoryTitle`** (`String`): Human-readable module name.
+* **`description`** (`String`): In-depth operational maritime breakdown.
+* **`why`** (`String`): Real-world safety rationale (e.g., why indicator cocks are opened to check for hydraulic lock).
+* **`example`** (`String`): Standard operating procedure commands and console readings.
+* **`expectedOutput`** (`String`): Expected vessel telemetry upon correct execution.
+* **`commonMistakes`** (`[String]`): Traps, warnings, and hazard scenarios.
+* **`prerequisites`** (`[String]`): Prior competencies required.
+* **`related`** (`[String]`): Cross-linked module topics.
+* **`exercises`** (`[String]`): Simulation drill instructions.
+* **`order`** (`Number`, Required): Sequence order within the module.
+
+---
+
+### Q43: How does the TORQUE backend connect to MongoDB? Explain the connection lifecycle and configuration.
+**Answer:**
+Connection initialization is managed in [`backend/src/server.js`](file:///d:/torque-main/backend/src/server.js) using Mongoose:
+```js
+import mongoose from "mongoose";
+
+if (process.env.MONGODB_URI) {
+  try {
+    await mongoose.connect(process.env.MONGODB_URI);
+    console.info("MongoDB connected.");
+  } catch (error) {
+    console.error("MongoDB connection failed:", error);
+    process.exitCode = 1;
+    throw error;
+  }
+}
+```
+**Key Technical Components of the Connection:**
+1. **Connection String (`MONGODB_URI`):** Configured in the `.env` file, adhering to the standard URI scheme:
+   ```env
+   MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/torque?retryWrites=true&w=majority
+   ```
+   * `mongodb+srv://`: DNS seedlist protocol for automatic replica-set discovery.
+   * `retryWrites=true`: Automatically retries write operations once if a network error occurs.
+   * `w=majority`: Write Concern requiring acknowledgment from a majority of replica nodes.
+2. **Connection Pooling:** Under the hood, `mongoose.connect()` establishes an internal connection pool (default max pool size: 100 sockets). Requests reuse existing sockets rather than opening a new TCP handshake on every query, maintaining high performance under load.
+3. **Connection State Monitoring:** In [`backend/src/app.js`](file:///d:/torque-main/backend/src/app.js), the `/api/health` endpoint inspects the active connection state:
+   ```js
+   app.get("/api/health", (_req, res) => {
+     res.json({
+       status: "ok",
+       database: mongoose.connection.readyState === 1 ? "connected" : "bundled-data"
+     });
+   });
+   ```
+   `readyState === 1` verifies an open, authenticated connection.
+
+---
+
+### Q44: How does TORQUE automatically seed and synchronize maritime curriculum data into MongoDB on startup?
+**Answer:**
+In [`backend/src/server.js`](file:///d:/torque-main/backend/src/server.js), upon successful database connection, the server performs a **Bulk Upsert** using `Topic.bulkWrite()`:
+```js
+await Topic.bulkWrite(roadmapTopics.map((topic) => ({
+  updateOne: {
+    filter: { id: topic.id },
+    update: { $setOnInsert: topic },
+    upsert: true
+  }
+})));
+```
+* **Why `bulkWrite`?** Instead of sending 50 individual HTTP/TCP queries, `bulkWrite` packages all 50 topic updates into a **single batched database round-trip**.
+* **Why `$setOnInsert` with `upsert: true`?** If a topic already exists in the collection, MongoDB leaves it unchanged. If it does not exist, MongoDB inserts it automatically. This prevents data duplication and keeps the database synchronized without manual migrations.
+
+---
+
+### Q45: How does TORQUE achieve high availability and fault tolerance when MongoDB is offline?
+**Answer:**
+A major architectural feature of TORQUE is **graceful degradation**. In traditional applications, if the database connection drops or `MONGODB_URI` is unconfigured, the entire application crashes or throws 500 errors.
+In TORQUE:
+1. **Conditional Initialization:** If `MONGODB_URI` is absent in `.env`, the server logs a notice and continues booting without exiting:
+   ```js
+   console.info("MONGODB_URI is not set; the API will serve the bundled roadmap dataset.");
+   ```
+2. **Dual-Mode Route Handlers:** In [`backend/src/routes/roadmap.js`](file:///d:/torque-main/backend/src/routes/roadmap.js):
+   ```js
+   const getTopics = async () => {
+     if (mongoose.connection.readyState === 1) {
+       return Topic.find().sort({ category: 1, order: 1 });
+     }
+     return roadmapTopics; // Fallback to bundled dataset
+   };
+   ```
+If MongoDB is down, the API transparently serves the validated dataset from `shared/roadmap-data.js`. The cadets can still practice startup sequences, view radar guides, and access simulator portals without disruption.
+
+---
+
+### Q46: How is password hashing automated in `User.js` using Mongoose pre-save hooks and bcrypt?
 **Answer:**
 In [`backend/src/models/User.js`](file:///d:/torque-main/backend/src/models/User.js):
 ```js
-const userSchema = new mongoose.Schema({
-  name: { type: String, required: true, trim: true },
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  password: { type: String, required: true, minlength: 6 },
-  role: { 
-    type: String, 
-    enum: ["cadet", "officer", "admin"], 
-    default: "cadet" 
-  },
-  designation: { type: String, default: "Cadet" },
-  avatarUrl: { type: String, default: "" },
-  evaluationScore: { type: Number, min: 0, max: 100 }
-}, { timestamps: true });
-```
-Features utilized:
-* `unique: true` creates a unique index on `email`.
-* `enum` restricts roles strictly to permitted maritime titles.
-* `timestamps: true` automatically manages `createdAt` and `updatedAt` fields.
-
-### Q44: What are Mongoose Middleware (Hooks) and what is the difference between Document and Query hooks?
-**Answer:**
-Hooks are functions passed control during execution of asynchronous Mongoose events.
-* **Document Hooks:** Act on a specific document instance (`this` refers to the document). Examples: `save`, `validate`, `remove`.
-  * *Example in TORQUE:* In `User.js`, a `pre('save')` document hook automatically hashes passwords before writing to the database:
-    ```js
-    userSchema.pre("save", async function(next) {
-      if (!this.isModified("password")) return next();
-      this.password = await bcrypt.hash(this.password, 10);
-      next();
-    });
-    ```
-* **Query Hooks:** Act on a query object (`this` refers to the query). Examples: `find`, `findOne`, `findOneAndUpdate`.
-
-### Q45: What is an `ObjectId` in MongoDB and what is its internal composition?
-**Answer:**
-In MongoDB, every document has an immutable `_id` field of type `ObjectId` (12 bytes, 24 hex characters):
-* **4 bytes:** Unix timestamp representing document creation time.
-* **5 bytes:** Random value unique to the machine and process.
-* **3 bytes:** Incrementing counter, starting with a random value.
-Because the first 4 bytes represent a timestamp, documents sorted by `_id` are naturally chronological.
-
-### Q46: What is Indexing in MongoDB and why is it crucial for query performance?
-**Answer:**
-Without indexes, MongoDB performs a **Collection Scan (`COLLSCAN`)**, reading every single document in the collection from disk to find matches.
-An index creates an ordered **B-Tree data structure** that stores the values of specific fields with pointers to the corresponding documents, enabling **Index Scans (`IXSCAN`)** in $O(\log N)$ time.
-*Example:* `userSchema.index({ email: 1 }, { unique: true });` ensures email lookup happens in milliseconds even with millions of registered cadets.
-
-### Q47: What is the Aggregation Framework in MongoDB?
-**Answer:**
-The Aggregation Framework processes data records through a multi-stage **pipeline**, similar to an assembly line. Common stages include:
-* `$match`: Filters documents (like SQL `WHERE`).
-* `$group`: Aggregates and calculates statistics (like SQL `GROUP BY`, `SUM`, `AVG`).
-* `$sort`: Orders documents.
-* `$project`: Reshapes document fields (like SQL `SELECT`).
-* `$lookup`: Performs a left-outer join with another collection.
-
-### Q48: How does Mongoose handle relationships between collections? Explain `populate()`.
-**Answer:**
-MongoDB can model relationships via **Embedded Documents** (denormalized) or **References** (normalized).
-Using references:
-```js
-const reportSchema = new mongoose.Schema({
-  cadet: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  score: Number
+userSchema.pre("save", async function(next) {
+  if (!this.isModified("password")) return next();
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+  next();
 });
 ```
-`populate()` replaces the stored `ObjectId` with the actual document data from the referenced collection:
-```js
-const report = await Report.findById(id).populate('cadet', 'name email designation');
-```
+* **`pre("save")`:** Middleware that runs automatically before any document is saved or updated via `.save()`.
+* **`this.isModified("password")`:** Critical safeguard. If an existing cadet updates their email or avatar, the password field is NOT re-hashed. Without this check, the previously hashed password would be hashed a second time, locking the user out forever.
+* **Instance Method:** A custom method `comparePassword` is attached to the schema:
+  ```js
+  userSchema.methods.comparePassword = async function(candidatePassword) {
+    return bcrypt.compare(candidatePassword, this.password);
+  };
+  ```
 
-### Q49: What is the difference between `find()`, `findOne()`, and `findById()`?
-**Answer:**
-* **`find(query)`:** Returns a Mongoose Query cursor that resolves to an **array of documents** matching the query (empty array `[]` if none match).
-* **`findOne(query)`:** Scans the collection and returns the **first single document** that satisfies the query condition (or `null`).
-* **`findById(id)`:** Equivalent to `findOne({ _id: id })`. Directly parses the 24-character hex string into an `ObjectId`.
+---
 
-### Q50: How does the TORQUE backend handle scenarios where MongoDB is unavailable?
+### Q47: What is an `ObjectId` in MongoDB and what is its internal 12-byte composition?
 **Answer:**
-Our backend architecture implements graceful degradation in [`backend/src/server.js`](file:///d:/torque-main/backend/src/server.js) and [`backend/src/routes/roadmap.js`](file:///d:/torque-main/backend/src/routes/roadmap.js):
+In MongoDB, every document is automatically assigned a globally unique `_id` of type `ObjectId` (represented as a 24-character hexadecimal string). It is a 12-byte binary structure:
+1. **4 bytes (Timestamp):** Unix epoch seconds when the document was created.
+2. **5 bytes (Random):** Machine/process identifier unique to the server generating the ID.
+3. **3 bytes (Counter):** Incrementing counter initialized to a random value.
+*Practical Benefit:* You can extract creation time directly from `user._id.getTimestamp()` without storing an explicit creation date field.
+
+---
+
+### Q48: What compound indexes are used in TORQUE's Mongoose models and how do they optimize query speed?
+**Answer:**
+In [`backend/src/models/Topic.js`](file:///d:/torque-main/backend/src/models/Topic.js):
 ```js
-if (process.env.MONGODB_URI) {
-  await mongoose.connect(process.env.MONGODB_URI);
-} else {
-  console.info("MONGODB_URI is not set; the API will serve the bundled roadmap dataset.");
-}
+topicSchema.index({ category: 1, order: 1 });
 ```
+* **Single vs Compound Index:** A single index sorts on one field. A compound index sorts by `category` ascending (`1`), and within each category, by `order` ascending (`1`).
+* **Why it matters:** When cadets filter topics by category (e.g., `Topic.find({ category: "auxiliary-power" }).sort({ order: 1 })`), MongoDB satisfies both the filter and the sort order directly from the B-Tree index memory buffer, achieving zero-cost in-memory sorting.
+* In `User.js`, `{ email: 1 }` is uniquely indexed to enforce uniqueness at the database engine level and ensure $O(1)$ user lookup on login.
+
+---
+
+### Q49: What are Mongoose CRUD operations and how are `find()`, `findOne()`, and `updateOne()` used in our API?
+**Answer:**
+* **Create:** `const newUser = await User.create(req.body)` or `new User(data).save()`.
+* **Read:**
+  * `Topic.find({ category })` returns an array cursor of all matching topics.
+  * `User.findOne({ email })` returns the single matching user record or `null`.
+  * `User.findById(req.user.id).select("-password")` looks up by primary key and excludes the password hash from the response.
+* **Update:**
+  * `User.findByIdAndUpdate(id, { $set: updateData }, { new: true })` applies atomic changes and returns the modified document.
+* **Delete:** `User.findByIdAndDelete(id)` removes the document.
+
+---
+
+### Q50: How does MongoDB handle document relationships and embedded sub-documents in TORQUE?
+**Answer:**
+MongoDB supports two relationship patterns: **Embedding** (denormalized) and **Referencing** (normalized).
+* **Embedded Subdocuments in TORQUE:**
+  In [`backend/src/models/User.js`](file:///d:/torque-main/backend/src/models/User.js), cadet document uploads are embedded directly:
+  ```js
+  documents: [{
+    title: String,
+    fileName: String,
+    filePath: String,
+    fileType: String,
+    uploadedAt: { type: Date, default: Date.now }
+  }]
+  ```
+  *Why Embedding here?* A cadet typically has between 1 and 10 uploaded credentials. Storing them inside the user document guarantees 1:1 atomicity (an upload is pushed with `user.documents.push(...)`), eliminates `JOIN` latency, and ensures all certificates are deleted automatically if the user account is purged.
+* **Referencing (Normalized):** Used when the child dataset is large or unbounded (e.g., thousands of simulation telemetry logs referencing a cadet's `_id`). In that case, `cadet: { type: Schema.Types.ObjectId, ref: 'User' }` is used with Mongoose `populate()`.
 If `MONGODB_URI` is not configured, the Express API switches seamlessly to the bundled maritime dataset in `shared/roadmap-data.js`, ensuring the simulator and cadet portal remain 100% operational without crashing.
 
 ---
@@ -621,3 +714,4 @@ The project uses a hybrid, multi-entry Vite architecture:
 4. **Completion & Scoring:** When finished, `endEvaluation()` calculates percentage score and updates the local storage cadet ledger (`activeCadet.score`).
 5. **Ledger Validation:** Typewriter effect displays competency rating, assigns Tier 1 Maritime Clearance (if score $\ge 85\%$) or mandates remedial training.
 6. **Backend Sync:** If authenticated, the frontend posts results to the Express `/api/auth/me` or evaluation API, persisting the score to the cadet's MongoDB document.
+

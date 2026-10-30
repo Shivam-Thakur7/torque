@@ -6,7 +6,14 @@ const topicSchema = new mongoose.Schema({
   category: {
     type: String,
     required: true,
-    enum: ["javascript", "react", "node", "express", "security", "mongodb"]
+    enum: [
+      "auxiliary-power",
+      "marine-propulsion",
+      "marine-navigation",
+      "marine-colregs",
+      "marine-safety",
+      "marine-regulations"
+    ]
   },
   categoryTitle: { type: String, required: true, trim: true },
   description: { type: String, required: true },
