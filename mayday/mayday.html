@@ -37,6 +37,7 @@
 
         <nav class="academic-nav-links">
             <a href="../environment.html" class="academic-nav-item" id="nav-simulations-btn">Simulations</a>
+            <a href="../roadmap.html" class="academic-nav-item">Learning Roadmap</a>
             <a href="../index.html#evaluation" class="academic-nav-item" id="nav-evaluation-btn">Evaluation</a>
             <a href="mayday.html" class="academic-nav-item nav-item-active" id="nav-mayday-btn">Mayday</a>
             <a href="../index.html" class="cadet-back-btn">
@@ -80,6 +81,9 @@
                                 <span id="mayday-timer" class="timer-text">00:60</span>
                             </div>
                         </div>
+                        <button type="button" id="reset-timer-btn" title="Reset Window" style="background: transparent; border: 1px solid rgba(255,255,255,0.15); color: #8aa4ad; cursor: pointer; font-size: 0.72rem; font-family: 'JetBrains Mono', monospace; padding: 2px 8px; border-radius: 4px; margin-top: 6px; transition: all 0.2s;">
+                            ⟳ Reset 60s
+                        </button>
                     </div>
                 </div>
                 
@@ -142,11 +146,16 @@
                     </div>
 
                     <div class="input-group">
-                        <div class="transcript-label-row">
+                        <div class="transcript-label-row" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <label for="distress-transcript">VOICE BROADCAST TRANSCRIPT</label>
-                            <div class="mayday-badge-counter" id="mayday-badge-counter">
-                                <span class="badge-dot"></span>
-                                <span id="mayday-count-label">MAYDAY: 0/3</span>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <button type="button" id="auto-fill-mayday-btn" style="background: rgba(0, 210, 255, 0.1); border: 1px solid rgba(0, 210, 255, 0.4); color: #00d2ff; cursor: pointer; font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; padding: 4px 10px; border-radius: 4px; transition: all 0.2s;">
+                                    ⚡ Quick-Fill ITU Call
+                                </button>
+                                <div class="mayday-badge-counter" id="mayday-badge-counter">
+                                    <span class="badge-dot"></span>
+                                    <span id="mayday-count-label">MAYDAY: 0/3</span>
+                                </div>
                             </div>
                         </div>
                         <div class="textarea-wrapper">

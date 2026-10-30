@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setupGpsSync();
     setupVoiceTranscriptAnalyzer();
     setupFormSubmission();
+    setupQuickFillAndReset();
 });
 
 function startMaydayCountdown() {
@@ -280,4 +281,94 @@ function setupFormSubmission() {
             </div>
         `;
     });
+}
+
+
+function setupQuickFillAndReset() {
+    const autoFillBtn = document.getElementById("auto-fill-mayday-btn");
+    const resetTimerBtn = document.getElementById("reset-timer-btn");
+    const mmsiInput = document.getElementById("distress-mmsi");
+    const coordsInput = document.getElementById("distress-coords");
+    const natureSelect = document.getElementById("distress-nature");
+    const transcriptInput = document.getElementById("distress-transcript");
+    const badgeCounter = document.getElementById("mayday-badge-counter");
+    const countLabel = document.getElementById("mayday-count-label");
+    const mmsiStatus = document.getElementById("mmsi-status");
+    const coordsStatus = document.getElementById("coords-status");
+
+    if (autoFillBtn) {
+        autoFillBtn.addEventListener("click", () => {
+            if (mmsiInput) {
+                mmsiInput.value = "412890123";
+                mmsiInput.style.borderColor = "#00e676";
+                if (mmsiStatus) {
+                    mmsiStatus.innerText = "✓";
+                    mmsiStatus.style.color = "#00e676";
+                }
+            }
+            if (coordsInput) {
+                coordsInput.value = "LAT: 18° 55' 16.2\" N, LNG: 72° 50' 05.8\" E";
+                coordsInput.style.borderColor = "#00e676";
+                if (coordsStatus) {
+                    coordsStatus.innerText = "✓";
+                    coordsStatus.style.color = "#00e676";
+                }
+            }
+            if (natureSelect) {
+                natureSelect.value = "FIRE";
+            }
+            if (transcriptInput) {
+                transcriptInput.value = "MAYDAY MAYDAY MAYDAY THIS IS M/V TORQUE EXPLORER, CALL SIGN WDE4562, MMSI 412890123. POSITION 18 55 NORTH 072 50 EAST. UNCONTAINED AUXILIARY GENERATOR THERMAL FIRE PROGRESSING INTO CASING, SINKING RISK, REQUIRE IMMEDIATE RESCUE ASSISTANCE. 22 SOULS ON BOARD, ABANDONING INTO LIFEBOATS. OVER.";
+                
+                if (countLabel) countLabel.innerText = "MAYDAY: 3/3 (VALID)";
+                if (badgeCounter) badgeCounter.classList.add("ready");
+            }
+
+            const errorElement = document.getElementById("mayday-error");
+            if (errorElement) errorElement.innerText = "";
+        });
+    }
+
+    if (resetTimerBtn) {
+        resetTimerBtn.addEventListener("click", () => {
+            resetMaydayTimer();
+        });
+    }
+}
+
+function resetMaydayTimer() {
+    clearInterval(maydayTimerInterval);
+    maydayTimeLeft = 60;
+    
+    const timerDisplay = document.getElementById("mayday-timer");
+    const progressCircle = document.getElementById("timer-progress-circle");
+    const ambientGlow = document.getElementById("ambient-glow");
+    const errorElement = document.getElementById("mayday-error");
+    const transmitBtn = document.getElementById("transmit-btn");
+
+    if (timerDisplay) {
+        timerDisplay.innerText = "00:60";
+        timerDisplay.style.color = "";
+        timerDisplay.style.textShadow = "";
+    }
+    if (progressCircle) {
+        progressCircle.style.strokeDashoffset = 0;
+        progressCircle.style.stroke = "";
+    }
+    if (ambientGlow) {
+        ambientGlow.style.opacity = "";
+    }
+    if (errorElement) {
+        errorElement.innerText = "";
+    }
+    if (transmitBtn) {
+        transmitBtn.disabled = false;
+        transmitBtn.innerHTML = `
+            <span class="btn-glow-pulse"></span>
+            <span class="btn-text">Transmit Emergency Broadcast</span>
+            <span class="btn-icon">⚡</span>
+        `;
+    }
+
+    startMaydayCountdown();
 }

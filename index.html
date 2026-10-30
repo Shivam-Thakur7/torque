@@ -33,6 +33,7 @@
 
             <nav class="academic-nav-links">
                 <a href="environment.html" class="academic-nav-item" id="nav-simulations-btn">Simulations</a>
+                <a href="roadmap.html" class="academic-nav-item">Learning Roadmap</a>
                 <a href="#evaluation" class="academic-nav-item" id="nav-evaluation-btn">Evaluation</a>
                 <a href="mayday/mayday.html" class="academic-nav-item" id="nav-journal-btn">Mayday</a>
                 <a href="#profile" class="academic-nav-item" id="nav-profile-btn">Profile</a>
@@ -318,18 +319,79 @@
         </video>
         <div class="landing-ambient-overlay" style="opacity: 0.6;"></div>
 
+        <!-- Top Navigation Bar for Evaluation -->
+        <header class="academic-top-nav">
+            <div class="nav-brand" id="eval-nav-brand" style="cursor: pointer;">
+                <img src="assets/logo.png" alt="Torque Logo" class="brand-anchor-img">
+            </div>
+
+            <nav class="academic-nav-links">
+                <a href="environment.html" class="academic-nav-item">Simulations</a>
+                <a href="roadmap.html" class="academic-nav-item">Learning Roadmap</a>
+                <a href="#evaluation" class="academic-nav-item nav-item-active">Evaluation</a>
+                <a href="mayday/mayday.html" class="academic-nav-item">Mayday</a>
+                <a href="javascript:void(0)" class="academic-nav-item" id="eval-nav-bridge-btn" style="border: 1px solid rgba(255,255,255,0.22); padding: 7px 18px; border-radius: 999px; background: rgba(255,255,255,0.05); color: #ffffff;">Back to Bridge ›</a>
+            </nav>
+        </header>
+
         <div class="eval-card-container">
             <div class="eval-card" id="eval-card">
                 <div class="tension-timer-line" id="tension-line"></div>
-                
-                <div class="eval-question-area" id="eval-question-area">
+
+                <!-- Topic Selection View -->
+                <div class="eval-topic-select" id="eval-topic-select">
+                    <div class="eval-evidence-block">
+                        <span class="evidence-text">COMPETENCY EVALUATION // SELECT MODULE</span>
+                    </div>
+                    <h2 class="eval-scenario-text" style="font-size: 1.45rem; margin: 12px 0 16px;">Choose Maritime Assessment Track</h2>
+                    <div class="eval-topic-grid" id="eval-topic-grid">
+                        <button class="eval-topic-btn" data-topic="aux">
+                            <span class="topic-btn-badge">MODULE 01</span>
+                            <strong>Auxiliary Power &amp; Generators</strong>
+                            <small>Pre-checks, 30-bar air, synchroscope &amp; reverse power</small>
+                        </button>
+                        <button class="eval-topic-btn" data-topic="prop">
+                            <span class="topic-btn-badge">MODULE 02</span>
+                            <strong>Marine Propulsion &amp; Machinery</strong>
+                            <small>2-stroke/4-stroke diesels, turbochargers &amp; 15ppm OWS</small>
+                        </button>
+                        <button class="eval-topic-btn" data-topic="nav">
+                            <span class="topic-btn-badge">MODULE 03</span>
+                            <strong>Navigation, ECDIS &amp; Radar</strong>
+                            <small>ARPA target tracking, CPA/TCPA &amp; gyro errors</small>
+                        </button>
+                        <button class="eval-topic-btn" data-topic="colregs">
+                            <span class="topic-btn-badge">MODULE 04</span>
+                            <strong>COLREGs &amp; Collision Avoidance</strong>
+                            <small>Rules 5–8, head-on, crossing &amp; navigation lights</small>
+                        </button>
+                        <button class="eval-topic-btn" data-topic="safety">
+                            <span class="topic-btn-badge">MODULE 05</span>
+                            <strong>Mayday, GMDSS &amp; Emergency</strong>
+                            <small>VHF Ch 16, distress calls, fixed CO2 &amp; lifeboats</small>
+                        </button>
+                        <button class="eval-topic-btn" data-topic="regs">
+                            <span class="topic-btn-badge">MODULE 06</span>
+                            <strong>Maritime Law &amp; MARPOL</strong>
+                            <small>Annexes I–VI, ISM Code &amp; Port State Control</small>
+                        </button>
+                        <button class="eval-topic-btn eval-topic-all" data-topic="all">
+                            <span class="topic-btn-badge" style="background: rgba(229, 181, 103, 0.2); color: #e5b567;">FINAL EXAM</span>
+                            <strong style="color: #e5b567;">Comprehensive Cadet Evaluation (All Modules Mixed)</strong>
+                            <small>Full examination testing engine, bridge, radar, rules &amp; safety</small>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="eval-question-area hidden" id="eval-question-area">
                     <div class="eval-evidence-block">
                         <span class="evidence-text" id="eval-evidence">--</span>
+                        <span class="eval-progress-badge" id="eval-progress">--</span>
                     </div>
                     <h2 class="eval-scenario-text" id="eval-question-text">--</h2>
                 </div>
                 
-                <div class="eval-options-stack" id="eval-options-stack">
+                <div class="eval-options-stack hidden" id="eval-options-stack">
                     <button class="eval-option" data-index="1">
                         <span class="opt-num">1</span>
                         <span class="opt-text">Option 1</span>
@@ -353,9 +415,17 @@
                     <div class="eval-final-log" id="eval-final-log"></div>
                     <div class="eval-final-score" id="eval-final-score" style="font-size: 2rem; font-family: 'Outfit', sans-serif; font-weight: 600; color: #fff; margin: 16px 0;"></div>
                     <div class="eval-final-verdict" id="eval-final-verdict"></div>
-                    <button class="btn btn-ghost" id="eval-return-btn" style="margin-top: 40px; border-color: rgba(255,255,255,0.2);">
-                        <span>[ RETURN TO DASHBOARD ]</span>
-                    </button>
+                    <div style="display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; justify-content: center;">
+                        <button class="btn btn-ghost" id="eval-retake-btn" style="border-color: rgba(0, 210, 255, 0.4); color: #00d2ff;">
+                            <span>[ RETAKE TEST ]</span>
+                        </button>
+                        <button class="btn btn-ghost" id="eval-topics-btn" style="border-color: rgba(229, 181, 103, 0.4); color: #e5b567;">
+                            <span>[ CHOOSE ANOTHER TOPIC ]</span>
+                        </button>
+                        <button class="btn btn-ghost" id="eval-return-btn" style="border-color: rgba(255,255,255,0.2);">
+                            <span>[ RETURN TO BRIDGE ]</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

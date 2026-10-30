@@ -1,0 +1,41 @@
+{
+  "info": {
+    "name": "TORQUE Roadmap API",
+    "description": "Read-only roadmap API smoke tests. Start the Express API before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001" },
+    { "key": "topicId", "value": "react-usestate" }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "List categories",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/categories" }
+    },
+    {
+      "name": "List topics",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/topics" }
+    },
+    {
+      "name": "Search React topics",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/topics?category=react&q=hooks" }
+    },
+    {
+      "name": "Get topic",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/topics/{{topicId}}" }
+    },
+    {
+      "name": "Invalid category",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/topics?category=unknown" }
+    },
+    {
+      "name": "Missing topic",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/topics/does-not-exist" }
+    }
+  ]
+}
