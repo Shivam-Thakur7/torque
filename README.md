@@ -32,7 +32,6 @@
 6. [Installation & Setup](#-installation--setup)
 7. [Environment Configuration](#-environment-configuration)
 8. [Testing & Build](#-testing--build)
-9. [Academic Viva Voce Preparation](#-academic-viva-voce-preparation)
 
 ---
 
@@ -546,22 +545,6 @@ Vite generates production-ready assets inside the `dist/` folder.
 npm start
 ```
 Starts the Node.js server, serves the compiled frontend assets directly from `dist/`, and exposes all `/api` endpoints simultaneously on port `3001`.
-
----
-
-## 🎓 Academic Viva Voce Preparation
-
-For students, cadets, and instructors preparing for project examinations and university evaluations:
-
-👉 **[Read the 60 Detailed Technical Viva Voce Questions & Answers (`docs/VIVA_PREPARATION_60_QUESTIONS.md`)](./docs/VIVA_PREPARATION_60_QUESTIONS.md)**
-
-**Contains 10 questions each on:**
-1. **Node.js Core Architecture:** Event Loop phases, `libuv` thread pool, microtasks, Streams/Buffers.
-2. **Express.js Framework:** Middleware pipelines, error handlers, CORS preflight, and routing.
-3. **Multer Binary Uploads:** Multipart stream parsing, diskStorage vs memoryStorage, and file size protection.
-4. **Authentication & Authorization:** JWT structure, bcrypt work factors, RBAC, and HttpOnly cookies.
-5. **MongoDB & Mongoose:** Why MongoDB was chosen for TORQUE, collection schemas, connection pooling, and offline fallback.
-6. **React.js & Architecture:** Virtual DOM reconciliation, hooks (`useState`, `useEffect`, `useMemo`), and hybrid SPA design.
 
 ---
 
