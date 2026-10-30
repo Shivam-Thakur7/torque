@@ -1,203 +1,569 @@
 # TORQUE — Maritime Training Academy & Simulator
 
-![Torque Platform](assets/logo.png)
+![Torque Platform Logo](assets/logo.png)
 
-**TORQUE** is a full-stack maritime training simulator and educational platform developed for cadets, marine engineers, and navigation officers. It combines high-performance interactive physics simulations (60 FPS auxiliary generator startup sequence, synchroscope breaker synchronization, port navigation telemetry, and ITU-R GMDSS distress broadcast) with a modern **MERN-stack** (MongoDB, Express, React, Node.js) architecture featuring JWT authentication, Role-Based Access Control (RBAC), and Multer binary file uploads.
+[![Node.js](https://img.shields.io/badge/Node.js-v20+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Express.js](https://img.shields.io/badge/Express.js-v4.21-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-v8.9-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![React](https://img.shields.io/badge/React-v18.3-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-v6.0-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**TORQUE** is a high-fidelity, browser-based maritime engineering simulator and educational platform engineered for naval cadets, marine engineers, and deck officers. The platform pairs a 60 FPS physics-driven engine room and navigation bridge simulation with a modern **MERN-stack** (MongoDB, Express, React, Node.js) web architecture. It features JWT authentication, Role-Based Access Control (RBAC), Multer binary file uploads, and a comprehensive 50-topic maritime curriculum.
 
 ---
 
-## ⚓ Technology Stack
+## 📑 Table of Contents
+1. [System Architecture](#-system-architecture)
+2. [Core Platform Features](#-core-platform-features)
+   * [1. Auxiliary Generator Startup Physics Simulator](#1-auxiliary-generator-startup-physics-simulator)
+   * [2. Interactive Assessment & Evaluation System](#2-interactive-assessment--evaluation-system)
+   * [3. Biometric Cadet Registry & Tactical ID Generator](#3-biometric-cadet-registry--tactical-id-generator)
+   * [4. GMDSS Emergency Distress Protocol Console](#4-gmdss-emergency-distress-protocol-console)
+   * [5. Global Port Telemetry & Atmosphere Navigator](#5-global-port-telemetry--atmosphere-navigator)
+   * [6. Maritime Engineering & Nautical Roadmap](#6-maritime-engineering--nautical-roadmap)
+3. [Technology Stack](#-technology-stack)
+4. [Complete REST API Reference](#-complete-rest-api-reference)
+   * [Health Endpoints](#health-endpoints)
+   * [Authentication Endpoints (`/api/auth`)](#authentication-endpoints-apiauth)
+   * [Upload Endpoints (`/api/upload`)](#upload-endpoints-apiupload)
+   * [Curriculum & Resource Endpoints (`/api`)](#curriculum--resource-endpoints-api)
+5. [Database Models & Schemas](#-database-models--schemas)
+6. [Installation & Setup](#-installation--setup)
+7. [Environment Configuration](#-environment-configuration)
+8. [Testing & Build](#-testing--build)
+9. [Academic Viva Voce Preparation](#-academic-viva-voce-preparation)
+
+---
+
+## 🏛 System Architecture
+
+TORQUE employs a hybrid multi-entry architecture combining high-performance native JavaScript DOM/Canvas animations with a modern React 18 Single Page Application (SPA), orchestrated through an Express.js API backend:
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                           TORQUE ACADEMY                                │
-├────────────────────────────────┬────────────────────────────────────────┤
-│ Frontend Layers                │ Backend & Persistence Layers           │
-├────────────────────────────────┼────────────────────────────────────────┤
-│ • React 18 & React Router 7    │ • Node.js 20+ (ES Modules)             │
-│ • Vite 6 Bundler (Native ESM)  │ • Express.js 4 REST API                │
-│ • HTML5 Canvas & 60 FPS Audio  │ • MongoDB & Mongoose 8 ODM             │
-│ • Glassmorphic CSS3 & Video    │ • Multer Binary Upload Middleware      │
-│ • JetBrains Mono & Outfit Fonts│ • JWT (JSON Web Tokens) & Bcryptjs     │
-└────────────────────────────────┴────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                                CLIENT BROWSER                                   │
+│  ┌───────────────────────────────┐        ┌──────────────────────────────────┐  │
+│  │   Simulator Bridge & Audio    │        │      React 18 Roadmap SPA        │  │
+│  │   Vanilla JS (60 FPS Canvas)  │        │   React Router 7, Vite Bundler   │  │
+│  │   index.html / script.js      │        │   roadmap.html / src/main.jsx    │  │
+│  └──────────────┬────────────────┘        └────────────────┬─────────────────┘  │
+└─────────────────┼──────────────────────────────────────────┼────────────────────┘
+                  │                                          │
+                  │ Fetch / API Requests                     │ REST Queries
+                  ▼                                          ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                          EXPRESS.JS BACKEND (Node.js)                           │
+│  ┌───────────────────────────────────────────────────────────────────────────┐  │
+│  │ Middlewares: cors, express.json(32kb), express.static                     │  │
+│  └─────────────────────┬───────────────────────────┬─────────────────────────┘  │
+│                        │                           │                            │
+│           ┌────────────┴──────────┐   ┌────────────┴─────────────┐              │
+│           ▼                       ▼   ▼                          ▼              │
+│    ┌──────────────┐       ┌───────────────┐              ┌───────────────┐      │
+│    │ Auth (JWT)   │       │ Multer Stream │              │ Curriculum &  │      │
+│    │ & Bcrypt RBAC│       │ (DiskStorage) │              │ Resource API  │      │
+│    └──────┬───────┘       └───────┬───────┘              └───────┬───────┘      │
+└───────────┼───────────────────────┼──────────────────────────────┼──────────────┘
+            │                       │ Local Disk                   │
+            ▼                       ▼ (uploads/)                   ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                              PERSISTENCE TIER                                   │
+│  ┌────────────────────────────────────────┐  ┌───────────────────────────────┐  │
+│  │          MongoDB Database              │  │      Graceful Fallback        │  │
+│  │   Mongoose ODM (users, topics)         │  │   Bundled In-Memory Dataset   │  │
+│  │   Pre-save hooks, compound indexes     │  │   (shared/roadmap-data.js)    │  │
+│  └────────────────────────────────────────┘  └───────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Node.js & Express.js:** Scalable event-driven backend server, RESTful API controllers, centralized error handling middleware pipeline.
-* **Multer:** Multipart/form-data middleware handling cadet avatar uploads and marine certificate documents with MIME type and size validation.
-* **Authentication & Authorization:** Secure user registration, password salting/hashing via `bcryptjs`, stateless JWT authentication, and Role-Based Access Control (`student`, `instructor`, `admin`).
-* **MongoDB & Mongoose:** Document-oriented persistence with schemas, pre-save hashing hooks, compound indexes, and an automatic offline fallback to bundled datasets.
-* **React 18 & Vite:** Single Page Application (SPA) managing maritime curriculum tracks, live search, module completion tracking, and practice portal links.
-* **Vanilla Canvas & Web Audio Engine:** Precision generator startup sequence simulator, dial physics, breaker timing, and atmospheric port navigation.
+---
+
+## 🌟 Core Platform Features
+
+### 1. Auxiliary Generator Startup Physics Simulator
+* **Interactive Engine Sequence:** Accurately models the exact 4-step sequence mandated by marine engineering operating standards:
+  1. **Hydraulic Lock Pre-Check:** Open engine indicator cocks and manually turn the flywheel through one full rotation using the turning gear to verify no lube oil or jacket water has leaked into the combustion chambers.
+  2. **Turning Gear Interlock:** Disengage the turning gear mechanical interlock pin. The starter air line remains mechanically blocked until the interlock is fully disengaged, preventing engine catastrophic destruction.
+  3. **Lube Oil Priming Pressure:** Run the auxiliary electric priming pump until hydrodynamic oil pressure rises above 2.5 bar, protecting crankshaft bearings prior to crank initiation.
+  4. **Synchroscope 11:55 Breaker Closure:** Monitor the rotary synchroscope. The cadet must close the generator air circuit breaker (ACB) when the needle rotates slowly clockwise and reaches the 11:55 position (approximately 5 degrees before 12 o'clock) to account for breaker mechanical closing latency.
+* **Audio-Tactile Feedback:** 60 FPS Web Audio API synthesis replicates real-world mechanical relay clicks, frequency hums, and pressure air release.
+
+### 2. Interactive Assessment & Evaluation System
+* **6 Specialized Maritime Assessment Tracks:**
+  * **Module 01: Auxiliary Power & Generators:** Air start systems, reverse power relays, excitation, and governor droop.
+  * **Module 02: Marine Propulsion & Machinery:** Two-stroke crosshead diesels, scavenge fires, turbocharger surge, and 15 ppm bilge oil water separators (OWS).
+  * **Module 03: Navigation, ECDIS & Radar:** Target tracking vectors, ARPA CPA/TCPA limits, gyrocompass error calculations, and electronic nautical chart (ENC) updates.
+  * **Module 04: COLREGs & Collision Avoidance:** Rules 5–8 (Lookout, Safe Speed, Risk of Collision), Rule 14 (Head-on), Rule 15 (Crossing), and vessel navigation day/night light configurations.
+  * **Module 05: Mayday, GMDSS & Emergency:** VHF Channel 16 guard channel voice procedures, EPIRB 406 MHz beacons, SART transponders, and fixed engine room CO2 release protocols.
+  * **Module 06: Maritime Law & MARPOL:** Annexes I through VI, International Safety Management (ISM) Code, and Port State Control (PSC) detention criteria.
+* **Comprehensive Final Exam:** A 10-question mixed assessment drawing questions dynamically across all 6 marine categories.
+* **Tension Countdown Timer & Quick Controls:** 15-second dynamic tension countdown bar with SVG pulse alerts and keyboard shortcuts (`1`, `2`, `3`, `4`) for rapid option selection.
+* **Automated Clearance Ledger:** Computes percentage scores, permanently saves competency ratings to local storage, and grants **Tier 1 Maritime Clearance** ($\ge 85\%$) or mandates remedial training.
+
+### 3. Biometric Cadet Registry & Tactical ID Generator
+* **Webcam Integration & Viewfinder:** Real-time camera feed utilizing `navigator.mediaDevices.getUserMedia()` overlaid with a custom Leica-style circular optical viewfinder.
+* **Cryptographic Canvas Stamp:** Watermarks captures with high-contrast security stamps (`TRQ // AUTHENTICATED`), UTC timestamps, and unique cadet service IDs.
+* **Tactical Operator ID Card:** Renders high-resolution military/maritime identification credentials featuring biometric photo, service ID, operational clearance level, barcode, and one-click PNG export via `html2canvas`.
+
+### 4. GMDSS Emergency Distress Protocol Console
+* **ITU-R M.541 Voice Call Standard:** Interactive transmission pad for transcribing standard marine voice calls (`MAYDAY MAYDAY MAYDAY - THIS IS MV TORQUE - CALLSIGN ABCD - MMSI 412890123...`).
+* **Live Distress Telemetry:** Real-time status indicators for VHF Guard Channel 16 (156.800 MHz), INMARSAT-C Satellite Uplink, EPIRB 406 MHz Armed status, and Class A DSC Encoders.
+* **Emergency Aids:** Includes **⚡ Quick-Fill ITU Call** for rapid distress broadcast drafting and a **⟳ Reset 60s Timer** button for drill repetition.
+
+### 5. Global Port Telemetry & Atmosphere Navigator
+* **Rotary Kinetic Dial:** Smooth interactive port dial navigating across global maritime hubs: Rotterdam, Singapore, Shanghai, Mumbai, and Dubai.
+* **Live Environmental Telemetry:** Real-time data readouts for sea surface temperature (°C), wind velocity and compass bearing, traffic density warnings, and tidal flood states.
+* **Atmospheric Shaders:** Reactive monochrome scanline overlays that adapt dynamically to weather turbulence and day/night cycles.
+
+### 6. Maritime Engineering & Nautical Roadmap
+* **50 Full-Stack Topics:** Curated curriculum detailing technical background, standard operating checklists, expected telemetry, common hazards, and simulation drills.
+* **Live Filter & Instant Search:** Filter by category or search instantly across titles, descriptions, and learning goals.
+* **Practice Portals:** Direct access to recognized external maritime resources (IMO, USCG NAVCEN, Marine Insight, NauticEd, e-GMDSS, and Wärtsilä).
 
 ---
 
-## 🚀 Key Modules & Capabilities
+## 💻 Technology Stack
 
-### 1. Auxiliary Generator Startup Simulator (`index.html`)
-* **Strict 4-Step Operational Procedure:**
-  1. *Hydraulic Lock Pre-Check:* Open indicator cocks and rotate flywheel with turning gear before air admission.
-  2. *Turning Gear Interlock:* Disengage and lock pin to prevent mechanical destruction during 30-bar air starting.
-  3. *Lube Oil Priming Pressure:* Ensure hydrodynamic pressure reaches 2.5–4.5 bar before cranking.
-  4. *Synchroscope 11:55 Rule:* Close generator breaker as the needle slowly approaches 12 o'clock in the clockwise direction.
-* **Audio-Tactile Feedback:** Real-time tension timer, audible click feedback, and cadet credential verification.
-
-### 2. Maritime Assessment & Evaluation System (`#evaluation`)
-* **6 Dedicated Knowledge Tracks (36 Questions):**
-  * `Module 01`: Auxiliary Power & Generators
-  * `Module 02`: Marine Propulsion & Machinery
-  * `Module 03`: Navigation, ECDIS & Radar
-  * `Module 04`: COLREGs & Collision Avoidance
-  * `Module 05`: Mayday, GMDSS & Emergency Protocols
-  * `Module 06`: Maritime Law, ISM & MARPOL
-* **Final Comprehensive Examination:** 10 randomized multi-disciplinary questions across all marine domains.
-* **Scoring & Clearance Ledger:** Calculates competency percentage, issuing Tier 1 Maritime Clearance ($\ge 85\%$) or mandating remedial simulator drills.
-
-### 3. Global Maritime Learning Roadmap (`roadmap.html`)
-* **50 Marine Engineering & Nautical Topics:** Structured curriculum detailing real-world marine context, standard operating procedures, and common maritime hazards.
-* **Live Practice Portals:** Direct access to recognized external maritime resources:
-  * **IMO Knowledge Portal:** SOLAS, MARPOL, and STCW regulations.
-  * **USCG Navigation Center:** Navigational warnings, light lists, and GPS almanacs.
-  * **Marine Insight:** Practical engine room and bridge engineering procedures.
-  * **NauticEd & e-GMDSS:** VHF Channel 16 distress protocols and radar plotting drills.
-  * **Wärtsilä Marine Encyclopedia:** Two-stroke diesel mechanics, turbochargers, and OWS operation.
-
-### 4. Global Port Telemetry & Atmosphere Navigator (`environment.html`)
-* Live interactive port selector (Rotterdam, Singapore, Shanghai, Mumbai, Dubai).
-* Displays sea surface temperature, wind vectors, traffic density advisories, and tidal flooding conditions against a reactive monochrome atmosphere.
-
-### 5. GMDSS Distress & Mayday Protocol Console (`mayday/mayday.html`)
-* Interactive maritime voice broadcast transcribing console adhering strictly to ITU-R M.541 guidelines.
-* Features countdown timers, satellite uplink telemetry, MMSI input, and quick-fill standard distress broadcast buttons.
+| Domain | Technology | Description |
+| :--- | :--- | :--- |
+| **Runtime** | Node.js (v20+) | High-performance, non-blocking asynchronous event-driven JavaScript runtime |
+| **Framework** | Express.js (v4.21) | RESTful API framework handling routing, static file streaming, and middleware |
+| **Database** | MongoDB & Mongoose (v8.9) | Document database with schema enforcement, pre-save hooks, and compound indexing |
+| **File Uploads** | Multer (v2.5) | Streaming multipart/form-data middleware with diskStorage and MIME-type validation |
+| **Authentication** | JSON Web Tokens (`jsonwebtoken`) | Stateless token-based authentication and payload claim verification |
+| **Cryptography** | `bcryptjs` (v3.0) | 10-round adaptive salted key derivation for secure password storage |
+| **Frontend Framework** | React.js (v18.3) | Component-driven UI library utilizing `useState`, `useEffect`, and `useMemo` |
+| **Routing** | React Router (v7.18) | HTML5 History API client-side routing for Single Page Applications |
+| **Build Tooling** | Vite (v6.0) | Lightning-fast native ES Modules (ESM) frontend bundler and dev server |
+| **Styling** | Vanilla CSS3 | Glassmorphic design, backdrop filters, CSS Grid, and responsive viewports |
 
 ---
 
-## 🛠️ Installation & Setup
+## 📡 Complete REST API Reference
 
-### Prerequisites
-* **Node.js:** v20.0.0 or higher
-* **npm:** v10.0.0 or higher
-* **MongoDB:** (Optional) Local MongoDB instance or MongoDB Atlas connection string. *If unconfigured, TORQUE transparently runs in offline fallback mode.*
+All API routes are prefixed with `/api`. Protected routes require the following HTTP header:
+```http
+Authorization: Bearer <your_jwt_token>
+```
 
-### 1. Clone & Install Dependencies
+### Health Endpoints
+
+#### `GET /api/health`
+Verifies server health and database connectivity.
+* **Authentication:** None
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "status": "ok",
+    "database": "connected"
+  }
+  ```
+  *(Note: If MongoDB is offline, `"database"` returns `"bundled-data"`).*
+
+---
+
+### Authentication Endpoints (`/api/auth`)
+
+#### `POST /api/auth/register`
+Creates a new cadet, instructor, or administrative account.
+* **Authentication:** None
+* **Request Body:**
+  ```json
+  {
+    "name": "Alex Mercer",
+    "email": "alex.mercer@torque.academy",
+    "password": "Password123!",
+    "role": "student"
+  }
+  ```
+* **Sample Response (`201 Created`):**
+  ```json
+  {
+    "message": "Registration successful.",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "_id": "67232e01b1e8432a1049bc81",
+      "name": "Alex Mercer",
+      "email": "alex.mercer@torque.academy",
+      "role": "student",
+      "profileImage": "",
+      "documents": [],
+      "createdAt": "2026-10-31T01:50:00.000Z",
+      "updatedAt": "2026-10-31T01:50:00.000Z"
+    }
+  }
+  ```
+
+#### `POST /api/auth/login`
+Authenticates user credentials and returns a signed JWT token valid for 7 days.
+* **Authentication:** None
+* **Request Body:**
+  ```json
+  {
+    "email": "alex.mercer@torque.academy",
+    "password": "Password123!"
+  }
+  ```
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "message": "Login successful.",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "_id": "67232e01b1e8432a1049bc81",
+      "name": "Alex Mercer",
+      "email": "alex.mercer@torque.academy",
+      "role": "student"
+    }
+  }
+  ```
+
+#### `GET /api/auth/me`
+Retrieves the profile of the currently logged-in user.
+* **Authentication:** Bearer JWT required
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "user": {
+      "_id": "67232e01b1e8432a1049bc81",
+      "name": "Alex Mercer",
+      "email": "alex.mercer@torque.academy",
+      "role": "student",
+      "profileImage": "/uploads/avatar-1793392000-alex.jpg",
+      "documents": []
+    }
+  }
+  ```
+
+---
+
+### Upload Endpoints (`/api/upload`)
+
+#### `POST /api/upload/avatar`
+Uploads a user avatar image using Multer disk storage.
+* **Authentication:** Bearer JWT required
+* **Content-Type:** `multipart/form-data`
+* **Form Field:** `avatar` (File: JPEG, PNG, WEBP, max 5MB)
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "message": "Avatar uploaded successfully.",
+    "profileImage": "/uploads/avatar-1793392000000-photo.png",
+    "user": {
+      "_id": "67232e01b1e8432a1049bc81",
+      "profileImage": "/uploads/avatar-1793392000000-photo.png"
+    }
+  }
+  ```
+
+#### `POST /api/upload/document`
+Uploads a cadet maritime certificate, CDC, or PDF document.
+* **Authentication:** Bearer JWT required
+* **Content-Type:** `multipart/form-data`
+* **Form Fields:**
+  * `document` (File: PDF, PNG, JPEG, max 5MB)
+  * `title` (String, optional: e.g., "STCW Basic Safety Certificate")
+* **Sample Response (`201 Created`):**
+  ```json
+  {
+    "message": "Document uploaded successfully.",
+    "document": {
+      "title": "STCW Basic Safety Certificate",
+      "fileName": "document-1793392100000-stcw_cert.pdf",
+      "filePath": "/uploads/document-1793392100000-stcw_cert.pdf",
+      "fileType": "application/pdf",
+      "uploadedAt": "2026-10-31T01:52:00.000Z"
+    }
+  }
+  ```
+
+#### `GET /api/upload/admin/all-documents`
+Administrative route listing all cadets and their uploaded documents.
+* **Authentication:** Bearer JWT required (Role must be `"admin"`)
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "count": 1,
+    "data": [
+      {
+        "_id": "67232e01b1e8432a1049bc81",
+        "name": "Alex Mercer",
+        "email": "alex.mercer@torque.academy",
+        "role": "student",
+        "documents": [
+          {
+            "title": "STCW Basic Safety Certificate",
+            "fileName": "document-1793392100000-stcw_cert.pdf",
+            "filePath": "/uploads/document-1793392100000-stcw_cert.pdf",
+            "fileType": "application/pdf",
+            "uploadedAt": "2026-10-31T01:52:00.000Z"
+          }
+        ]
+      }
+    ]
+  }
+  ```
+
+---
+
+### Curriculum & Resource Endpoints (`/api`)
+
+#### `GET /api/categories`
+Returns all 6 maritime modules with metadata.
+* **Authentication:** None
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "auxiliary-power",
+        "title": "Auxiliary Power & Generators",
+        "count": 9,
+        "description": "Pre-start inspection, turning gear, lube oil priming, starting air, and synchroscope paralleling."
+      },
+      {
+        "id": "marine-propulsion",
+        "title": "Marine Propulsion & Engine Room Machinery",
+        "count": 9,
+        "description": "Two-stroke marine diesels, turbochargers, purifiers, separators, and exhaust valves."
+      }
+    ]
+  }
+  ```
+
+#### `GET /api/topics`
+Retrieves curriculum topics with optional filtering and search.
+* **Query Parameters:**
+  * `category` *(optional)*: Filter by category ID (e.g. `auxiliary-power`)
+  * `q` *(optional)*: Search keyword in title or description (e.g. `synchroscope`)
+* **Sample Request:** `GET /api/topics?category=auxiliary-power&q=synchroscope`
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "aux-synchroscope-paralleling",
+        "title": "Synchroscope Paralleling & Breaker Closure",
+        "category": "auxiliary-power",
+        "categoryTitle": "Auxiliary Power & Generators",
+        "description": "Mastering the synchroscope 11:55 rule: closing ACB when rotating slowly clockwise towards 12 o'clock.",
+        "order": 4
+      }
+    ]
+  }
+  ```
+
+#### `GET /api/topics/:id`
+Retrieves the comprehensive payload for an individual topic.
+* **Sample Request:** `GET /api/topics/aux-synchroscope-paralleling`
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "data": {
+      "id": "aux-synchroscope-paralleling",
+      "title": "Synchroscope Paralleling & Breaker Closure",
+      "category": "auxiliary-power",
+      "categoryTitle": "Auxiliary Power & Generators",
+      "description": "Paralleling incoming generator to live main switchboard busbars.",
+      "why": "Closing out of phase causes massive electromagnetic torque shocks and breaker trips.",
+      "example": "1. Match voltage and frequency. 2. Observe synchroscope moving clockwise. 3. Breaker ON at 11:55.",
+      "expectedOutput": "Needle hits 12 o'clock exactly as contacts mate; kW load shares equally.",
+      "commonMistakes": [
+        "Closing breaker when needle rotates counter-clockwise (motorizing risk)",
+        "Closing breaker when rotation speed is too high"
+      ],
+      "prerequisites": ["Voltage & frequency matching"],
+      "exercises": ["Perform virtual paralleling on Simulator"],
+      "order": 4
+    }
+  }
+  ```
+
+#### `GET /api/resources`
+Returns the verified external maritime practice portals.
+* **Authentication:** None
+* **Sample Response (`200 OK`):**
+  ```json
+  {
+    "data": [
+      {
+        "title": "IMO Official Knowledge Portal",
+        "url": "https://www.imo.org/",
+        "tag": "REGULATORY & SAFETY",
+        "desc": "International Maritime Organization treaties, SOLAS conventions, and MARPOL guidelines."
+      },
+      {
+        "title": "USCG Navigation Center",
+        "url": "https://www.navcen.uscg.gov/",
+        "tag": "ECDIS & NAVIGATION",
+        "desc": "Official navigation warnings, light lists, radio beacon directories, and GPS status."
+      }
+    ]
+  }
+  ```
+
+---
+
+## 🗄 Database Models & Schemas
+
+### 1. User Model (`backend/src/models/User.js`)
+```javascript
+const userSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password: { type: String, required: true, minlength: 6 },
+  role: { 
+    type: String, 
+    enum: ["student", "instructor", "admin"], 
+    default: "student" 
+  },
+  profileImage: { type: String, default: "" },
+  documents: [{
+    title: String,
+    fileName: String,
+    filePath: String,
+    fileType: String,
+    uploadedAt: { type: Date, default: Date.now }
+  }]
+}, { timestamps: true });
+
+// Pre-save hook for Bcrypt password hashing
+userSchema.pre("save", async function(next) {
+  if (!this.isModified("password")) return next();
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+  next();
+});
+
+// Instance method for password verification
+userSchema.methods.comparePassword = async function(candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.password);
+};
+```
+
+### 2. Topic Model (`backend/src/models/Topic.js`)
+```javascript
+const topicSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true, trim: true },
+  title: { type: String, required: true, trim: true },
+  category: {
+    type: String,
+    required: true,
+    enum: [
+      "auxiliary-power",
+      "marine-propulsion",
+      "marine-navigation",
+      "marine-colregs",
+      "marine-safety",
+      "marine-regulations"
+    ]
+  },
+  categoryTitle: { type: String, required: true, trim: true },
+  description: { type: String, required: true },
+  why: { type: String, required: true },
+  example: { type: String, required: true },
+  expectedOutput: { type: String, required: true },
+  commonMistakes: { type: [String], default: [] },
+  prerequisites: { type: [String], default: [] },
+  related: { type: [String], default: [] },
+  exercises: { type: [String], default: [] },
+  order: { type: Number, required: true, min: 0 }
+}, { timestamps: true, versionKey: false });
+
+// Compound index for instant category filtering and ordered pagination
+topicSchema.index({ category: 1, order: 1 });
+```
+
+---
+
+## ⚡ Installation & Setup
+
+### 1. Clone & Install
 ```bash
 git clone https://github.com/Shivam-Thakur7/torque.git
 cd torque
 npm install
 ```
 
-### 2. Configure Environment Variables
-Create a `.env` file in the project root (or copy `.env.example`):
+### 2. Environment Setup
+Create a `.env` file in the project root:
 ```env
 PORT=3001
 MONGODB_URI=mongodb://localhost:27017/torque
-JWT_SECRET=your_super_secret_maritime_jwt_key_at_least_32_characters_long
+JWT_SECRET=maritime_academy_super_secure_jwt_secret_2026_xyz
 FRONTEND_ORIGIN=http://localhost:5173
 ```
+*(Note: If MongoDB is not installed locally, omit `MONGODB_URI` to run in automatic bundled fallback mode).*
 
-### 3. Run Development Servers
+### 3. Launch Development Mode
+Open two separate terminal windows:
 
-**Start Backend API (Express & Node.js):**
+**Terminal 1 — Express Backend API:**
 ```bash
 npm run dev:api
 ```
-*API runs at `http://localhost:3001`.*
+*(Runs at `http://localhost:3001` with auto-seeding enabled).*
 
-**Start Frontend Development Server (Vite):**
+**Terminal 2 — Vite Frontend Server:**
 ```bash
 npm run dev
 ```
-*Vite serves at `http://localhost:5173` with automatic API proxying.*
+*(Runs at `http://localhost:5173` with Hot Module Replacement and API proxying).*
 
-### 4. Production Build & Execution
+---
+
+## ⚙️ Environment Configuration
+
+| Variable | Type | Default | Description |
+| :--- | :---: | :---: | :--- |
+| `PORT` | Number | `3001` | HTTP port on which the Express application listens |
+| `MONGODB_URI` | String | *Optional* | MongoDB Atlas or local connection string |
+| `JWT_SECRET` | String | `fallback-secret` | Secret key used to sign and verify JSON Web Tokens |
+| `FRONTEND_ORIGIN` | String | `http://localhost:5173` | Allowed origin header for CORS policy validation |
+
+---
+
+## 🧪 Testing & Build
+
+### Running Automated Test Suite
+TORQUE utilizes Node.js's native test runner (`node:test`):
 ```bash
-# Build the production bundle
-npm run build
-
-# Run tests
 npm test
+```
+**Tests Verified:**
+* Integrity of all 50 unique topic IDs and 6 category groupings.
+* Payload completeness for each topic (ensures title, why, example, and description are non-empty).
 
-# Start the full-stack production server
+### Building for Production
+```bash
+npm run build
+```
+Vite generates production-ready assets inside the `dist/` folder.
+
+### Running Full-Stack Production Server
+```bash
 npm start
 ```
+Starts the Node.js server, serves the compiled frontend assets directly from `dist/`, and exposes all `/api` endpoints simultaneously on port `3001`.
 
 ---
 
-## 📡 REST API Reference
+## 🎓 Academic Viva Voce Preparation
 
-### Health & Status
-* `GET /api/health` — Verifies server health and database connection status (`connected` or `bundled-data`).
+For students, cadets, and instructors preparing for project examinations and university evaluations:
 
-### Authentication & Cadet Management
-* `POST /api/auth/register` — Registers a new user (`name`, `email`, `password`, `role`).
-* `POST /api/auth/login` — Authenticates credentials and returns a signed JWT token.
-* `GET /api/auth/me` — Protected endpoint returning active user profile and document records.
+👉 **[Read the 60 Detailed Technical Viva Voce Questions & Answers (`docs/VIVA_PREPARATION_60_QUESTIONS.md`)](./docs/VIVA_PREPARATION_60_QUESTIONS.md)**
 
-### Multer File Uploads
-* `POST /api/upload/avatar` — Uploads cadet profile picture (JPEG, PNG, WEBP, max 5MB).
-* `POST /api/upload/document` — Uploads cadet certifications or PDFs (Requires `instructor` or `admin` role).
-
-### Maritime Curriculum & Resources
-* `GET /api/topics` — Retrieves full maritime curriculum (Supports filtering: `?category=auxiliary-power&q=generator`).
-* `GET /api/topics/:topicId` — Retrieves detailed breakdown for a specific topic.
-* `GET /api/categories` — Lists all 6 maritime modules.
-* `GET /api/resources` — Returns external practice portals (IMO, USCG, Marine Insight, etc.).
-
----
-
-## 📂 Project Structure
-
-```text
-torque/
-├── assets/                  # Media assets, ocean videos, ship schemas, logos
-├── backend/
-│   └── src/
-│       ├── middleware/
-│       │   ├── auth.js      # JWT authentication & RBAC authorization
-│       │   └── upload.js    # Multer diskStorage, filters, and limits
-│       ├── models/
-│       │   ├── Topic.js     # Mongoose schema for maritime topics
-│       │   └── User.js      # Mongoose schema for cadets, roles, bcrypt hashing
-│       ├── routes/
-│       │   ├── auth.js      # Register, login, profile routes
-│       │   ├── roadmap.js   # Maritime topics and resource endpoints
-│       │   └── upload.js    # Multer avatar & document upload controllers
-│       ├── app.js           # Express app instance, middleware & error handler
-│       └── server.js        # Server listener & MongoDB connection lifecycle
-├── docs/
-│   └── VIVA_PREPARATION_60_QUESTIONS.md  # 60 examiner questions & detailed answers
-├── mayday/                  # GMDSS distress voice broadcast console
-├── shared/
-│   └── roadmap-data.js      # Single source of truth for 50 marine topics & portals
-├── src/
-│   ├── main.jsx             # React 18 SPA entry for Learning Roadmap
-│   └── roadmap.css          # Glassmorphic nautical styling
-├── tests/
-│   └── roadmap-data.test.js # Node.js native test suite
-├── environment.html         # Port navigator & atmosphere telemetry view
-├── index.html               # Main Bridge simulator & evaluation portal
-├── package.json             # NPM dependencies and project scripts
-├── script.js                # Physics engine, synchroscope breaker & assessment logic
-├── style.css                # Global aesthetic, glassmorphic UI, animations
-└── vite.config.js           # Multi-page Vite configuration
-```
-
----
-
-## 🎓 Academic & Viva Voce Preparation
-
-For students, instructors, and examiners preparing for project defense and technical viva voce:
-
-👉 **[Read the 60 Comprehensive Viva Voce Questions & Answers (`docs/VIVA_PREPARATION_60_QUESTIONS.md`)](./docs/VIVA_PREPARATION_60_QUESTIONS.md)**
-
-Covers 10 in-depth questions for each core topic:
+**Contains 10 questions each on:**
 1. **Node.js Core Architecture:** Event Loop phases, `libuv` thread pool, microtasks, Streams/Buffers.
-2. **Express.js Framework:** Middleware pipelines, error handlers, CORS, and routing.
-3. **Multer Binary Uploads:** Multipart streaming, storage engines, MIME validation, and DoS limits.
-4. **Authentication & Authorization:** JWT structure, `bcrypt` salt rounds, and Role-Based Access Control.
-5. **MongoDB & Mongoose:** Schema design, pre-save hooks, compound indexing, bulk upserting, and offline fallback.
-6. **React.js & Architecture:** Virtual DOM diffing, hooks (`useState`, `useEffect`, `useMemo`), React Router, and hybrid SPA design.
+2. **Express.js Framework:** Middleware pipelines, error handlers, CORS preflight, and routing.
+3. **Multer Binary Uploads:** Multipart stream parsing, diskStorage vs memoryStorage, and file size protection.
+4. **Authentication & Authorization:** JWT structure, bcrypt work factors, RBAC, and HttpOnly cookies.
+5. **MongoDB & Mongoose:** Why MongoDB was chosen for TORQUE, collection schemas, connection pooling, and offline fallback.
+6. **React.js & Architecture:** Virtual DOM reconciliation, hooks (`useState`, `useEffect`, `useMemo`), and hybrid SPA design.
 
 ---
 
 ## 📄 License
-Educational & Simulator Training License. Developed for maritime cadets and marine engineering competency evaluation.
+This project is licensed under the MIT License — educational and simulator training use for maritime cadets worldwide.
