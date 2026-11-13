@@ -209,13 +209,53 @@
         </div>
     </div>
 
-    <!-- Old login section removed -->
     <div id="profile-section" class="hidden">
                 <video class="video-bg" autoplay muted loop playsinline>
                     <source src="assets/bg-video-water.mp4" type="video/mp4">
                 </video>
                 <div class="landing-ambient-overlay" style="background: rgba(0, 0, 0, 0.5);"></div>
-                <div class="profile-dashboard-grid" style="position: relative; z-index: 2;">
+                <section class="profile-auth-card" id="profile-auth" aria-labelledby="profile-auth-title">
+                    <div class="profile-auth-back">
+                        <button class="btn-text-back" id="profile-auth-back" type="button">
+                            &larr; RETURN TO ACADEMY
+                        </button>
+                    </div>
+
+                    <div class="profile-auth-header">
+                        <span class="profile-auth-badge">TORQUE // MEMBER ACCESS</span>
+                        <h2 id="profile-auth-title">Sign in to your profile</h2>
+                        <p id="profile-auth-description">Access your maritime academy account.</p>
+                    </div>
+
+                    <div class="profile-auth-tabs" role="group" aria-label="Account options">
+                        <button class="profile-auth-tab active" type="button" data-auth-mode="login" aria-pressed="true">Sign in</button>
+                        <button class="profile-auth-tab" type="button" data-auth-mode="register" aria-pressed="false">Create account</button>
+                    </div>
+
+                    <form id="profile-auth-form">
+                        <div class="profile-auth-field hidden" id="profile-auth-name-field">
+                            <label for="profile-auth-name">Full name</label>
+                            <input class="profile-auth-input" type="text" id="profile-auth-name" name="name" autocomplete="name" maxlength="120">
+                        </div>
+
+                        <div class="profile-auth-field">
+                            <label for="profile-auth-email">Email address</label>
+                            <input class="profile-auth-input" type="email" id="profile-auth-email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required>
+                        </div>
+
+                        <div class="profile-auth-field">
+                            <label for="profile-auth-password">Password</label>
+                            <input class="profile-auth-input" type="password" id="profile-auth-password" name="password" autocomplete="current-password" minlength="6" required>
+                        </div>
+
+                        <p class="profile-auth-message" id="profile-auth-message" role="status" aria-live="polite"></p>
+                        <button class="profile-auth-submit" id="profile-auth-submit" type="submit">Sign in</button>
+                    </form>
+
+                    <p class="profile-auth-note">New accounts are registered as students.</p>
+                </section>
+
+                <div class="profile-dashboard-grid hidden" id="profile-dashboard" style="position: relative; z-index: 2;">
                     
                     <!-- Left Column: Profile Details & Actions -->
                     <div class="profile-dashboard-left">
@@ -228,6 +268,7 @@
                         <div class="profile-header">
                             <h2 class="profile-name" id="dash-name">--</h2>
                             <p class="profile-title" id="dash-title">--</p>
+                            <p class="profile-email" id="dash-email">--</p>
                         </div>
                         
                         <div class="profile-stats-grid">
@@ -240,18 +281,51 @@
                                 <span class="stat-value stat-active">ACTIVE DUTY</span>
                             </div>
                             <div class="stat-card">
-                                <span class="stat-label">EVAL SCORE</span>
+                                <span class="stat-label">BEST TEST SCORE</span>
                                 <span class="stat-value" id="dash-eval-score">PENDING</span>
                             </div>
                             <div class="stat-card">
-                                <span class="stat-label">CLEARANCE</span>
-                                <span class="stat-value">LEVEL 3</span>
+                                <span class="stat-label">ACADEMY RANK</span>
+                                <span class="stat-value" id="dash-rank">--</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-label">LATEST TEST</span>
+                                <span class="stat-value" id="dash-latest-score">--</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-label">TESTS COMPLETED</span>
+                                <span class="stat-value" id="dash-eval-count">0</span>
                             </div>
                         </div>
+
+                        <section class="profile-roadmap-progress" aria-labelledby="profile-roadmap-heading">
+                            <h3 id="profile-roadmap-heading">LEARNING ROADMAP PROGRESS</h3>
+                            <strong id="dash-roadmap-progress-label">0 / 50 topics · 0%</strong>
+                            <div
+                                class="profile-roadmap-track"
+                                id="dash-roadmap-progress-bar"
+                                role="progressbar"
+                                aria-label="Roadmap topics completed"
+                                aria-valuenow="0"
+                                aria-valuemin="0"
+                                aria-valuemax="50"
+                            >
+                                <span></span>
+                            </div>
+                            <p class="profile-roadmap-message hidden" id="profile-roadmap-message" role="status" aria-live="polite"></p>
+                        </section>
+
+                        <section class="profile-evaluation-history" aria-labelledby="profile-evaluation-heading">
+                            <h3 id="profile-evaluation-heading">RECENT TEST RESULTS</h3>
+                            <ul id="profile-evaluation-history"></ul>
+                        </section>
 
                         <div class="profile-actions-panel">
                             <button class="btn btn-ghost" id="download-id-btn">
                                 <span>[DOWNLOAD ID CARD]</span>
+                            </button>
+                            <button class="btn btn-ghost" id="profile-sign-out-btn" type="button">
+                                <span>[SIGN OUT]</span>
                             </button>
                         </div>
                     </div>

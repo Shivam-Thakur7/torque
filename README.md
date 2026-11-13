@@ -98,7 +98,7 @@ TORQUE employs a hybrid multi-entry architecture combining high-performance nati
   * **Module 06: Maritime Law & MARPOL:** Annexes I through VI, International Safety Management (ISM) Code, and Port State Control (PSC) detention criteria.
 * **Comprehensive Final Exam:** A 10-question mixed assessment drawing questions dynamically across all 6 marine categories.
 * **Tension Countdown Timer & Quick Controls:** 15-second dynamic tension countdown bar with SVG pulse alerts and keyboard shortcuts (`1`, `2`, `3`, `4`) for rapid option selection.
-* **Automated Clearance Ledger:** Computes percentage scores, permanently saves competency ratings to local storage, and grants **Tier 1 Maritime Clearance** ($\ge 85\%$) or mandates remedial training.
+* **Automated Clearance Ledger:** Computes percentage scores, saves signed-in cadets' evaluation history to MongoDB, and grants **Tier 1 Maritime Clearance** ($\ge 85\%$) or mandates remedial training. Unsigned local simulator scores remain browser-only.
 
 ### 3. Biometric Cadet Registry & Tactical ID Generator
 * **Webcam Integration & Viewfinder:** Real-time camera feed utilizing `navigator.mediaDevices.getUserMedia()` overlaid with a custom Leica-style circular optical viewfinder.
@@ -165,15 +165,14 @@ Verifies server health and database connectivity.
 ### Authentication Endpoints (`/api/auth`)
 
 #### `POST /api/auth/register`
-Creates a new cadet, instructor, or administrative account.
+Creates a new student account. Privileged roles cannot be selected through public registration.
 * **Authentication:** None
 * **Request Body:**
   ```json
   {
     "name": "Alex Mercer",
     "email": "alex.mercer@torque.academy",
-    "password": "Password123!",
-    "role": "student"
+    "password": "Password123!"
   }
   ```
 * **Sample Response (`201 Created`):**
@@ -219,7 +218,7 @@ Authenticates user credentials and returns a signed JWT token valid for 7 days.
   ```
 
 #### `GET /api/auth/me`
-Retrieves the profile of the currently logged-in user.
+Retrieves the profile, completed roadmap topics, recent evaluation history, best/latest scores, and best-score rank for the currently logged-in user.
 * **Authentication:** Bearer JWT required
 * **Sample Response (`200 OK`):**
   ```json
@@ -230,10 +229,41 @@ Retrieves the profile of the currently logged-in user.
       "email": "alex.mercer@torque.academy",
       "role": "student",
       "profileImage": "/uploads/avatar-1793392000-alex.jpg",
-      "documents": []
+      "documents": [],
+      "completedTopics": [],
+      "evaluationHistory": [],
+      "stats": {
+        "bestScore": null,
+        "latestScore": null,
+        "completedAssessments": 0,
+        "ranking": null,
+        "completedTopics": 0,
+        "totalTopics": 50,
+        "progressPercent": 0
+      }
     }
   }
   ```
+
+#### `PUT /api/auth/progress`
+Saves the authenticated cadet's completed roadmap topic IDs to MongoDB.
+* **Authentication:** Bearer JWT required
+* **Request Body:** `{"completedTopicIds":["marine-navigation-gyrocompass-repeater-alignment-errors"]}`
+* The response includes the updated profile and roadmap completion percentage.
+
+#### `POST /api/auth/evaluations`
+Saves a completed evaluation for the authenticated cadet. The API calculates the percentage from the correct and total answer counts.
+* **Authentication:** Bearer JWT required
+* **Request Body:**
+  ```json
+  {
+    "assessmentKey": "all",
+    "assessmentTitle": "Comprehensive Cadet Evaluation",
+    "correctAnswers": 8,
+    "totalQuestions": 10
+  }
+  ```
+* The response includes the updated profile and ranking. Rank is based on each student's best saved assessment score; ties share a rank.
 
 ---
 
@@ -307,6 +337,8 @@ Administrative route listing all cadets and their uploaded documents.
 ---
 
 ### Curriculum & Resource Endpoints (`/api`)
+
+Both topic endpoints include per-topic `resources` arrays (title, HTTPS URL, and source). The API supplies canonical links even for older MongoDB topic records that predate them.
 
 #### `GET /api/categories`
 Returns all 6 maritime modules with metadata.
@@ -424,6 +456,14 @@ const userSchema = new mongoose.Schema({
     filePath: String,
     fileType: String,
     uploadedAt: { type: Date, default: Date.now }
+  }],
+  evaluationHistory: [{
+    assessmentKey: String,
+    assessmentTitle: String,
+    score: Number,
+    correctAnswers: Number,
+    totalQuestions: Number,
+    completedAt: Date
   }]
 }, { timestamps: true });
 

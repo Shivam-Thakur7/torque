@@ -2407,6 +2407,171 @@ input[type="range"]::-webkit-slider-thumb:active {
     z-index: 1000;
 }
 
+.profile-auth-card {
+    position: relative;
+    z-index: 2;
+    width: min(100% - 32px, 480px);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    padding: 32px;
+    color: #fff;
+    background: rgba(8, 15, 22, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+}
+
+.profile-auth-back {
+    margin-bottom: 28px;
+}
+
+.profile-auth-header {
+    margin-bottom: 24px;
+}
+
+.profile-auth-badge {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #00d2ff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+}
+
+.profile-auth-header h2 {
+    margin: 0 0 8px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 2rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+}
+
+.profile-auth-header p,
+.profile-auth-note {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.profile-auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 24px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+}
+
+.profile-auth-tab {
+    padding: 11px 8px;
+    color: rgba(255, 255, 255, 0.62);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font: 600 0.88rem 'Outfit', sans-serif;
+    cursor: pointer;
+}
+
+.profile-auth-tab.active {
+    color: #fff;
+    background: rgba(0, 210, 255, 0.12);
+    border-color: rgba(0, 210, 255, 0.38);
+}
+
+.profile-auth-tab:focus-visible,
+.profile-auth-input:focus-visible,
+.profile-auth-submit:focus-visible,
+.profile-auth-back .btn-text-back:focus-visible {
+    outline: 2px solid #00d2ff;
+    outline-offset: 3px;
+}
+
+.profile-auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.profile-auth-field label {
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.profile-auth-input {
+    width: 100%;
+    padding: 13px 14px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 5px;
+    font: 400 0.95rem 'Outfit', sans-serif;
+}
+
+.profile-auth-input:focus {
+    border-color: rgba(0, 210, 255, 0.75);
+}
+
+.profile-auth-input::placeholder {
+    color: rgba(255, 255, 255, 0.38);
+}
+
+.profile-auth-message {
+    min-height: 22px;
+    margin: 0 0 12px;
+    color: rgba(255, 255, 255, 0.66);
+    font-size: 0.84rem;
+    line-height: 1.4;
+}
+
+.profile-auth-message.is-error {
+    color: #ff8e8e;
+}
+
+.profile-auth-message.is-success {
+    color: #8ce5b3;
+}
+
+.profile-auth-submit {
+    width: 100%;
+    padding: 14px 18px;
+    color: #071219;
+    background: #00d2ff;
+    border: 1px solid #00d2ff;
+    border-radius: 5px;
+    font: 700 0.9rem 'Outfit', sans-serif;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.profile-auth-submit:hover:not(:disabled) {
+    background: #70e5ff;
+    transform: translateY(-1px);
+}
+
+.profile-auth-submit:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.profile-auth-note {
+    margin-top: 18px;
+    font-size: 0.78rem;
+}
+
+.profile-header .profile-email {
+    margin-top: 8px;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.9rem;
+}
+
 .profile-dashboard-grid {
     display: grid;
     grid-template-columns: 350px auto;
@@ -2468,6 +2633,105 @@ input[type="range"]::-webkit-slider-thumb:active {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
+}
+
+.profile-roadmap-progress {
+    width: 100%;
+}
+
+.profile-roadmap-progress h3 {
+    margin: 0 0 12px;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+}
+
+#dash-roadmap-progress-label {
+    display: block;
+    margin-bottom: 10px;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.82rem;
+    font-weight: 500;
+}
+
+.profile-roadmap-track {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.profile-roadmap-track span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #00a7c7, #65e6fa);
+    transition: width 0.35s ease;
+}
+
+.profile-roadmap-message {
+    margin: 10px 0 0;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.profile-roadmap-message.is-error {
+    color: #ff9a9a;
+}
+
+.profile-evaluation-history {
+    width: 100%;
+}
+
+.profile-evaluation-history h3 {
+    margin: 0 0 12px;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+}
+
+#profile-evaluation-history {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.profile-evaluation-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-evaluation-item strong {
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.82rem;
+    font-weight: 500;
+}
+
+.profile-evaluation-item span,
+.profile-evaluation-empty {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.75rem;
+}
+
+.profile-evaluation-item span {
+    flex: none;
+    text-align: right;
+}
+
+.profile-evaluation-empty {
+    margin: 0;
+    line-height: 1.5;
 }
 
 .stat-card {
@@ -3098,5 +3362,32 @@ input[type="range"]::-webkit-slider-thumb:active {
     .eval-card {
         width: 95%;
         padding: 24px 18px;
+    }
+}
+
+@media (max-width: 768px) {
+    #profile-section {
+        padding: 16px;
+        overflow-y: auto;
+    }
+
+    .profile-auth-card {
+        padding: 26px 22px;
+    }
+
+    .profile-dashboard-grid {
+        grid-template-columns: 1fr;
+        gap: 32px;
+        max-height: 100%;
+        overflow-y: auto;
+        padding: 24px 8px;
+    }
+
+    .profile-dashboard-left {
+        gap: 28px;
+    }
+
+    .id-card-wrapper {
+        width: min(520px, 100%);
     }
 }

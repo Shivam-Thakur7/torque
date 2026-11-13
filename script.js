@@ -15,14 +15,20 @@ const navModulesBtn = document.getElementById("nav-modules-btn");
 const navTelemetryBtn = document.getElementById("nav-telemetry-btn");
 const navLogbookBtn = document.getElementById("nav-logbook-btn");
 
-const enterLandingSimulation = () => {
+const enterLandingSimulation = async () => {
     if (!landingSection || landingSection.style.display === "none") return;
+    const user = await ensureAccountSession("academy");
+    if (!user) return;
+
+    showAcademyPortal();
+};
+
+const showAcademyPortal = () => {
     transitionOverlay.classList.add("active");
 
     setTimeout(() => {
         landingSection.style.display = "none";
         
-        // Show Registry Portal instead of simulatorWrapper directly
         const registryPortal = document.getElementById("registry-portal");
         if (registryPortal) {
             registryPortal.classList.remove("hidden");
@@ -288,59 +294,331 @@ window.addEventListener("keydown", (e) => {
 
 
 const profileSection = document.getElementById("profile-section");
+const profileAuthPanel = document.getElementById("profile-auth");
+const profileDashboard = document.getElementById("profile-dashboard");
+const profileAuthForm = document.getElementById("profile-auth-form");
+const profileAuthNameField = document.getElementById("profile-auth-name-field");
+const profileAuthNameInput = document.getElementById("profile-auth-name");
+const profileAuthEmailInput = document.getElementById("profile-auth-email");
+const profileAuthPasswordInput = document.getElementById("profile-auth-password");
+const profileAuthMessage = document.getElementById("profile-auth-message");
+const profileAuthSubmit = document.getElementById("profile-auth-submit");
+const profileAuthTitle = document.getElementById("profile-auth-title");
+const profileAuthDescription = document.getElementById("profile-auth-description");
+const profileAuthTabs = document.querySelectorAll("[data-auth-mode]");
+const profileRoadmapMessage = document.getElementById("profile-roadmap-message");
 const idCardPhoto = document.getElementById("id-card-photo");
 const idCardName = document.getElementById("id-card-name");
 const idCardTitle = document.getElementById("id-card-title");
 const navProfileBtn = document.getElementById("nav-profile-btn");
+const profileAuthBackBtn = document.getElementById("profile-auth-back");
+const profileSignOutBtn = document.getElementById("profile-sign-out-btn");
 const downloadIdBtn = document.getElementById("download-id-btn");
 
-if (navProfileBtn) {
-    const navBackHomeBtn = document.getElementById("nav-back-home");
-    if (navBackHomeBtn) {
-        navBackHomeBtn.addEventListener("click", () => {
-            simulatorWrapper.classList.remove("visible");
-            mainContainer.classList.remove("reveal");
-            profileSection.classList.add("hidden");
-            landingSection.style.display = "block";
-        });
+const AUTH_TOKEN_KEY = "torqueAuthToken";
+const AUTH_USER_KEY = "torqueAuthUser";
+const ROADMAP_PROGRESS_KEY = "torque-roadmap-completed";
+let profileAuthMode = "login";
+let authPurpose = "profile";
+
+const setProfileAuthMessage = (message = "", type = "") => {
+    if (!profileAuthMessage) return;
+    profileAuthMessage.textContent = message;
+    profileAuthMessage.classList.toggle("is-error", type === "error");
+    profileAuthMessage.classList.toggle("is-success", type === "success");
+};
+
+const setProfileRoadmapMessage = (message = "", type = "") => {
+    if (!profileRoadmapMessage) return;
+    profileRoadmapMessage.textContent = message;
+    profileRoadmapMessage.classList.toggle("hidden", !message);
+    profileRoadmapMessage.classList.toggle("is-error", type === "error");
+};
+
+const setProfileAuthMode = (mode) => {
+    profileAuthMode = mode === "register" ? "register" : "login";
+    const isRegistering = profileAuthMode === "register";
+    const purposeCopy = {
+        profile: {
+            loginTitle: "Sign in to your profile",
+            loginDescription: "Access your account, saved test scores, and academy rank.",
+            registerDescription: "Create an account to save your profile and test results."
+        },
+        academy: {
+            loginTitle: "Sign in to enter the academy",
+            loginDescription: "Sign in or create a student account to continue to the academy.",
+            registerDescription: "Create a student account, then continue to the academy."
+        },
+        evaluation: {
+            loginTitle: "Sign in to save your results",
+            loginDescription: "Sign in or create a student account before starting an evaluation.",
+            registerDescription: "Create an account to take evaluations and save your results."
+        }
+    }[authPurpose];
+
+    if (profileAuthNameField) profileAuthNameField.classList.toggle("hidden", !isRegistering);
+    if (profileAuthNameInput) {
+        profileAuthNameInput.required = isRegistering;
+        profileAuthNameInput.disabled = !isRegistering;
+    }
+    if (profileAuthPasswordInput) {
+        profileAuthPasswordInput.autocomplete = isRegistering ? "new-password" : "current-password";
+    }
+    if (profileAuthTitle) profileAuthTitle.textContent = isRegistering ? "Create your account" : purposeCopy.loginTitle;
+    if (profileAuthDescription) {
+        profileAuthDescription.textContent = isRegistering
+            ? purposeCopy.registerDescription
+            : purposeCopy.loginDescription;
+    }
+    if (profileAuthSubmit) profileAuthSubmit.textContent = isRegistering ? "Create account" : "Sign in";
+
+    profileAuthTabs.forEach((tab) => {
+        const isActive = tab.dataset.authMode === profileAuthMode;
+        tab.classList.toggle("active", isActive);
+        tab.setAttribute("aria-pressed", String(isActive));
+    });
+
+    setProfileAuthMessage();
+};
+
+const showProfileAuth = (message = "", messageType = "") => {
+    if (profileAuthPanel) profileAuthPanel.classList.remove("hidden");
+    if (profileDashboard) profileDashboard.classList.add("hidden");
+    setProfileRoadmapMessage();
+    setProfileAuthMode("login");
+    if (message) setProfileAuthMessage(message, messageType);
+};
+
+const showAuthFlow = (purpose, message = "", messageType = "error") => {
+    authPurpose = purpose;
+    landingSection.style.display = "none";
+    simulatorWrapper.classList.add("visible");
+    mainContainer.classList.add("reveal");
+    profileSection.classList.remove("hidden");
+    showProfileAuth(message, messageType);
+};
+
+const readAuthResponse = async (response) => {
+    let result;
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("The server returned an unreadable response. Please try again.");
     }
 
-    navProfileBtn.addEventListener("click", () => {
-        landingSection.style.display = "none";
-        simulatorWrapper.classList.add("visible");
-        mainContainer.classList.add("reveal");
-        
-        const savedCadetJson = localStorage.getItem("activeCadet");
-        if (savedCadetJson) {
-            try {
-                const savedCadet = JSON.parse(savedCadetJson);
-                launchDashboard(savedCadet);
-            } catch (err) {
-                // Ignore
-            }
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+        throw new Error("The server returned an invalid response. Please try again.");
+    }
+
+    if (!response.ok) {
+        const error = new Error(result.error?.message || result.message || "Authentication failed.");
+        error.status = response.status;
+        throw error;
+    }
+    return result;
+};
+
+const syncLocalRoadmapProgress = async (user) => {
+    const savedProgress = localStorage.getItem(ROADMAP_PROGRESS_KEY);
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (!savedProgress || !token) return user;
+
+    let localTopicIds;
+    try {
+        localTopicIds = JSON.parse(savedProgress);
+    } catch {
+        throw new Error("Saved roadmap progress could not be read.");
+    }
+    if (!Array.isArray(localTopicIds)) {
+        throw new Error("Saved roadmap progress has an invalid format.");
+    }
+    localTopicIds = [...new Set(localTopicIds.filter((id) => typeof id === "string"))];
+    if (!localTopicIds.length) return user;
+
+    const topicsResponse = await fetch("/api/topics");
+    const topicsResult = await readAuthResponse(topicsResponse);
+    if (!Array.isArray(topicsResult.data)) {
+        throw new Error("The server did not return roadmap topics.");
+    }
+    const validTopicIds = new Set(topicsResult.data.map((topic) => topic.id));
+    const savedAccountIds = Array.isArray(user.completedTopics) ? user.completedTopics : [];
+    const mergedTopicIds = [...new Set([
+        ...savedAccountIds.filter((id) => validTopicIds.has(id)),
+        ...localTopicIds.filter((id) => validTopicIds.has(id))
+    ])];
+    localStorage.setItem(ROADMAP_PROGRESS_KEY, JSON.stringify(mergedTopicIds));
+
+    const isUnchanged = mergedTopicIds.length === savedAccountIds.length
+        && mergedTopicIds.every((id, index) => id === savedAccountIds[index]);
+    if (isUnchanged) return user;
+
+    const progressResponse = await fetch("/api/auth/progress", {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ completedTopicIds: mergedTopicIds })
+    });
+    const result = await readAuthResponse(progressResponse);
+    if (!result.user) throw new Error("The server did not return the updated profile.");
+    return result.user;
+};
+
+const ensureAccountSession = async (purpose) => {
+    authPurpose = purpose;
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (!token) {
+        showAuthFlow(purpose);
+        return null;
+    }
+
+    try {
+        const response = await fetch("/api/auth/me", {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const result = await readAuthResponse(response);
+        if (!result.user) throw new Error("The server did not return a profile.");
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(result.user));
+        return result.user;
+    } catch (error) {
+        if (error.status === 401 || error.status === 404) {
+            localStorage.removeItem(AUTH_TOKEN_KEY);
+            localStorage.removeItem(AUTH_USER_KEY);
+            showAuthFlow(purpose, "Your session has expired. Please sign in again.");
         } else {
-            // Show profile without data
-            profileSection.classList.remove("hidden");
-            idCardName.innerText = "UNAUTHORIZED";
-            idCardTitle.innerText = "NO CREDENTIALS FOUND";
-            const dashName = document.getElementById("dash-name");
-            const dashTitle = document.getElementById("dash-title");
-            if (dashName) dashName.innerText = "UNAUTHORIZED";
-            if (dashTitle) dashTitle.innerText = "NO CREDENTIALS FOUND";
+            showAuthFlow(purpose, error.message || "Unable to verify your session. Please try again.");
+        }
+        return null;
+    }
+};
+
+const showProfileDashboard = (user) => {
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+    launchDashboard({
+        ...user,
+        id: user._id || user.id,
+        designation: user.role || "student",
+        isAuthenticatedAccount: true
+    });
+};
+
+const showAuthenticatedProfile = async (user) => {
+    let profileUser = user;
+    let progressWarning = "";
+    try {
+        profileUser = await syncLocalRoadmapProgress(user);
+    } catch (error) {
+        console.error("Roadmap progress could not be synced to the account.", error);
+        progressWarning = `Roadmap progress could not be synced to your account: ${error.message}`;
+    }
+    showProfileDashboard(profileUser);
+    setProfileRoadmapMessage(progressWarning, progressWarning ? "error" : "");
+};
+
+const continueAfterAuthentication = async (user) => {
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+    if (authPurpose === "academy") {
+        profileSection.classList.add("hidden");
+        simulatorWrapper.classList.remove("visible");
+        mainContainer.classList.remove("reveal");
+        showAcademyPortal();
+    } else if (authPurpose === "evaluation") {
+        profileSection.classList.add("hidden");
+        openEvaluationScreen();
+    } else {
+        await showAuthenticatedProfile(user);
+    }
+};
+
+const openProfile = async () => {
+    authPurpose = "profile";
+    landingSection.style.display = "none";
+    simulatorWrapper.classList.add("visible");
+    mainContainer.classList.add("reveal");
+    profileSection.classList.remove("hidden");
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (!token) {
+        showAuthFlow("profile");
+        return;
+    }
+    showProfileAuth("Verifying your saved session...");
+    const user = await ensureAccountSession("profile");
+    if (user) await showAuthenticatedProfile(user);
+};
+
+const returnToAcademy = () => {
+    authPurpose = "profile";
+    simulatorWrapper.classList.remove("visible");
+    mainContainer.classList.remove("reveal");
+    profileSection.classList.add("hidden");
+    landingSection.style.display = "block";
+};
+
+profileAuthTabs.forEach((tab) => {
+    tab.addEventListener("click", () => setProfileAuthMode(tab.dataset.authMode));
+});
+
+if (profileAuthForm) {
+    profileAuthForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const isRegistering = profileAuthMode === "register";
+        const payload = {
+            email: profileAuthEmailInput.value.trim().toLowerCase(),
+            password: profileAuthPasswordInput.value
+        };
+        if (isRegistering) payload.name = profileAuthNameInput.value.trim();
+
+        profileAuthSubmit.disabled = true;
+        profileAuthSubmit.textContent = isRegistering ? "Creating account..." : "Signing in...";
+        setProfileAuthMessage("Connecting to TORQUE account services...");
+
+        try {
+            const response = await fetch(`/api/auth/${isRegistering ? "register" : "login"}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const result = await readAuthResponse(response);
+            if (!result.token || !result.user) throw new Error("The server returned incomplete account details.");
+
+            localStorage.setItem(AUTH_TOKEN_KEY, result.token);
+            await continueAfterAuthentication(result.user);
+        } catch (error) {
+            setProfileAuthMessage(error.message || "Unable to connect to the account service. Please try again.", "error");
+        } finally {
+            profileAuthSubmit.disabled = false;
+            profileAuthSubmit.textContent = profileAuthMode === "register" ? "Create account" : "Sign in";
         }
     });
 }
 
+if (profileAuthBackBtn) profileAuthBackBtn.addEventListener("click", returnToAcademy);
+
+const navBackHomeBtn = document.getElementById("nav-back-home");
+if (navBackHomeBtn) navBackHomeBtn.addEventListener("click", returnToAcademy);
+
+if (profileSignOutBtn) {
+    profileSignOutBtn.addEventListener("click", () => {
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem(AUTH_USER_KEY);
+        showProfileAuth("You have been signed out.", "success");
+    });
+}
+
+if (navProfileBtn) navProfileBtn.addEventListener("click", openProfile);
+
 const launchDashboard = (cadetData) => {
     profileSection.classList.remove("hidden");
+    if (profileAuthPanel) profileAuthPanel.classList.add("hidden");
+    if (profileDashboard) profileDashboard.classList.remove("hidden");
+    if (profileSignOutBtn) profileSignOutBtn.classList.toggle("hidden", !cadetData.isAuthenticatedAccount);
     
     const nameStr = cadetData.name || 'UNKNOWN';
     const titleStr = cadetData.designation || 'OPERATOR';
     const idStr = cadetData.id || '--';
 
-    if (cadetData.photoUrl) {
-        idCardPhoto.src = cadetData.photoUrl;
-    }
+    idCardPhoto.src = cadetData.photoUrl || cadetData.profileImage || "assets/logo.png";
     idCardName.innerText = nameStr;
     idCardTitle.innerText = titleStr;
 
@@ -348,12 +626,95 @@ const launchDashboard = (cadetData) => {
     const dashTitle = document.getElementById("dash-title");
     const dashId = document.getElementById("dash-id");
     const dashEvalScore = document.getElementById("dash-eval-score");
+    const dashEmail = document.getElementById("dash-email");
+    const dashRank = document.getElementById("dash-rank");
+    const dashLatestScore = document.getElementById("dash-latest-score");
+    const dashEvalCount = document.getElementById("dash-eval-count");
+    const profileHistoryList = document.getElementById("profile-evaluation-history");
+    const stats = cadetData.stats || {};
+    const roadmapProgressLabel = document.getElementById("dash-roadmap-progress-label");
+    const roadmapProgressBar = document.getElementById("dash-roadmap-progress-bar");
+    let localCompletedTopics = [];
+    if (!cadetData.isAuthenticatedAccount) {
+        try {
+            const savedTopics = JSON.parse(localStorage.getItem(ROADMAP_PROGRESS_KEY) || "[]");
+            if (Array.isArray(savedTopics)) localCompletedTopics = savedTopics;
+        } catch (error) {
+            console.error("Saved roadmap progress could not be read.", error);
+        }
+    }
+    const progressTotal = Number.isInteger(stats.totalTopics) ? stats.totalTopics : 50;
+    const progressCompleted = cadetData.isAuthenticatedAccount
+        ? Number.isInteger(stats.completedTopics)
+            ? stats.completedTopics
+            : Array.isArray(cadetData.completedTopics) ? cadetData.completedTopics.length : 0
+        : localCompletedTopics.length;
+    const progressPercent = progressTotal > 0
+        ? Math.min(100, Math.round((progressCompleted / progressTotal) * 100))
+        : 0;
+    const bestScore = cadetData.isAuthenticatedAccount ? stats.bestScore : cadetData.score;
     
     if (dashName) dashName.innerText = nameStr;
     if (dashTitle) dashTitle.innerText = titleStr;
     if (dashId) dashId.innerText = idStr;
+    if (dashEmail) {
+        dashEmail.innerText = cadetData.email || "";
+        dashEmail.classList.toggle("hidden", !cadetData.email);
+    }
     if (dashEvalScore) {
-        dashEvalScore.innerText = cadetData.score !== undefined ? `${cadetData.score}%` : 'PENDING';
+        dashEvalScore.innerText = bestScore !== null && bestScore !== undefined ? `${bestScore}%` : "PENDING";
+    }
+    if (dashLatestScore) {
+        const latestScore = cadetData.isAuthenticatedAccount ? stats.latestScore : cadetData.score;
+        dashLatestScore.innerText = latestScore !== null && latestScore !== undefined ? `${latestScore}%` : "--";
+    }
+    if (dashRank) {
+        dashRank.innerText = stats.ranking?.position
+            ? `#${stats.ranking.position} / ${stats.ranking.total}`
+            : "UNRANKED";
+    }
+    if (dashEvalCount) {
+        dashEvalCount.innerText = cadetData.isAuthenticatedAccount
+            ? String(stats.completedAssessments || 0)
+            : cadetData.score !== undefined ? "1 (LOCAL)" : "0";
+    }
+    if (roadmapProgressLabel) {
+        roadmapProgressLabel.innerText = `${progressCompleted} / ${progressTotal} topics · ${progressPercent}%`;
+    }
+    if (roadmapProgressBar) {
+        roadmapProgressBar.setAttribute("aria-valuenow", String(progressCompleted));
+        roadmapProgressBar.setAttribute("aria-valuemax", String(progressTotal));
+        const fill = roadmapProgressBar.firstElementChild;
+        if (fill) fill.style.width = `${progressPercent}%`;
+    }
+    if (profileHistoryList) {
+        profileHistoryList.replaceChildren();
+        const history = cadetData.isAuthenticatedAccount && Array.isArray(cadetData.evaluationHistory)
+            ? cadetData.evaluationHistory.slice(0, 5)
+            : [];
+        if (!history.length) {
+            const emptyMessage = document.createElement("li");
+            emptyMessage.className = "profile-evaluation-empty";
+            emptyMessage.textContent = cadetData.isAuthenticatedAccount
+                ? "No saved tests yet. Complete an evaluation to build your record."
+                : "Sign in to save test scores and view your academy rank.";
+            profileHistoryList.appendChild(emptyMessage);
+        } else {
+            history.forEach((attempt) => {
+                const item = document.createElement("li");
+                item.className = "profile-evaluation-item";
+                const title = document.createElement("strong");
+                const details = document.createElement("span");
+                title.textContent = attempt.assessmentTitle || "Maritime assessment";
+                const completedAt = attempt.completedAt ? new Date(attempt.completedAt) : null;
+                const date = completedAt && !Number.isNaN(completedAt.getTime())
+                    ? completedAt.toLocaleDateString()
+                    : "Date unavailable";
+                details.textContent = `${attempt.score}% · ${attempt.correctAnswers}/${attempt.totalQuestions} · ${date}`;
+                item.append(title, details);
+                profileHistoryList.appendChild(item);
+            });
+        }
     }
     
     // Check for perfect score badge
@@ -880,7 +1241,7 @@ function showTopicSelection() {
     }
 }
 
-function openEvaluation() {
+const openEvaluationScreen = () => {
     if (landingSection) landingSection.style.display = "none";
     if (profileSection) profileSection.classList.add("hidden");
     if (simulatorWrapper) simulatorWrapper.classList.add("visible");
@@ -888,6 +1249,11 @@ function openEvaluation() {
     
     if (evalSection) evalSection.classList.remove("hidden");
     showTopicSelection();
+};
+
+async function openEvaluation() {
+    const user = await ensureAccountSession("evaluation");
+    if (user) openEvaluationScreen();
 }
 
 if (navEvalBtn) {
@@ -985,6 +1351,24 @@ document.addEventListener("keydown", (e) => {
     }
 });
 
+const saveEvaluationAttempt = async (assessmentKey, assessmentTitle, correctAnswers, totalQuestions) => {
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (!token) throw new Error("Your session has ended. Sign in again to save this result.");
+
+    const response = await fetch("/api/auth/evaluations", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ assessmentKey, assessmentTitle, correctAnswers, totalQuestions })
+    });
+    const result = await readAuthResponse(response);
+    if (!result.user) throw new Error("The server did not return your updated profile.");
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(result.user));
+    return result.user;
+};
+
 function endEvaluation() {
     isEvaluating = false;
     clearInterval(evalTimerInterval);
@@ -1004,24 +1388,29 @@ function endEvaluation() {
             const total = currentEvalQuestions.length;
             const percentage = Math.round((evalScore / total) * 100);
             
-            let currentCadet = null;
             const savedCadetJson = localStorage.getItem("activeCadet");
             if (savedCadetJson) {
                 try {
-                    currentCadet = JSON.parse(savedCadetJson);
+                    const currentCadet = JSON.parse(savedCadetJson);
                     if (currentCadet.photoUrl) {
                         evalFinalPhoto.src = currentCadet.photoUrl;
                     }
                     currentCadet.score = percentage;
                     localStorage.setItem("activeCadet", JSON.stringify(currentCadet));
-                } catch (e) {}
+                } catch (error) {
+                    console.error("Saved local cadet data could not be updated.", error);
+                }
             }
             
             if (evalFinalScoreDiv) {
                 evalFinalScoreDiv.innerText = `COMPETENCY RATING: ${percentage}% (${evalScore}/${total} CORRECT)`;
             }
             
-            typewriterText("UPDATING LEDGER... CADET EVALUATION VALIDATED.", evalFinalLog, () => {
+            const assessmentButton = Array.from(evalTopicBtns)
+                .find((button) => button.dataset.topic === activeTopicKey);
+            const assessmentTitle = assessmentButton?.querySelector("strong")?.textContent.trim()
+                || "Comprehensive Maritime Evaluation";
+            const updateVerdict = () => {
                 if (percentage >= 85) {
                     evalFinalVerdict.innerText = "STATUS: TIER 1 MARITIME CLEARANCE GRANTED";
                     evalFinalVerdict.className = "eval-final-verdict tier-1-clearance";
@@ -1029,6 +1418,21 @@ function endEvaluation() {
                 } else {
                     evalFinalVerdict.innerText = "STATUS: REMEDIAL SIMULATION & TRAINING REQUIRED";
                     evalFinalVerdict.className = "eval-final-verdict remedial-action";
+                }
+            };
+            const token = localStorage.getItem(AUTH_TOKEN_KEY);
+
+            typewriterText(token ? "SAVING ASSESSMENT TO YOUR ACCOUNT..." : "SIGN IN AGAIN TO SAVE THIS RESULT TO YOUR PROFILE.", evalFinalLog, async () => {
+                if (!token) {
+                    updateVerdict();
+                    return;
+                }
+                try {
+                    await saveEvaluationAttempt(activeTopicKey, assessmentTitle, evalScore, total);
+                    typewriterText("EVALUATION SAVED TO YOUR PROFILE.", evalFinalLog, updateVerdict);
+                } catch (error) {
+                    console.error("Evaluation result could not be saved.", error);
+                    typewriterText(`RESULT NOT SAVED: ${error.message}`, evalFinalLog, updateVerdict);
                 }
             });
         }, 600);
@@ -1065,17 +1469,38 @@ if (evalTopicsBtn) {
     });
 }
 
-function closeEvaluation() {
+async function closeEvaluation() {
     if (evalSection) evalSection.classList.add("hidden");
     showTopicSelection();
     window.location.hash = "";
     if (simulatorWrapper) simulatorWrapper.classList.remove("visible");
     if (mainContainer) mainContainer.classList.remove("reveal");
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) {
+        try {
+            const response = await fetch("/api/auth/me", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const result = await readAuthResponse(response);
+            if (!result.user) throw new Error("The server did not return a profile.");
+            showProfileDashboard(result.user);
+            return;
+        } catch (error) {
+            if (error.status === 401 || error.status === 404) {
+                localStorage.removeItem(AUTH_TOKEN_KEY);
+                localStorage.removeItem(AUTH_USER_KEY);
+            }
+            showAuthFlow("profile", error.message || "Unable to load your saved profile.");
+            return;
+        }
+    }
+
     const savedCadetJson = localStorage.getItem("activeCadet");
     if (savedCadetJson) {
         try {
             launchDashboard(JSON.parse(savedCadetJson));
-        } catch (e) {
+        } catch (error) {
+            console.error("Saved local cadet data could not be loaded.", error);
             if (landingSection) landingSection.style.display = "";
         }
     } else {

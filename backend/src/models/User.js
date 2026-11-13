@@ -40,7 +40,22 @@ const userSchema = new mongoose.Schema(
           default: Date.now
         }
       }
-    ]
+    ],
+    completedTopics: {
+      type: [String],
+      default: []
+    },
+    evaluationHistory: {
+      type: [{
+        assessmentKey: { type: String, required: true, trim: true },
+        assessmentTitle: { type: String, required: true, trim: true },
+        score: { type: Number, required: true, min: 0, max: 100 },
+        correctAnswers: { type: Number, required: true, min: 0 },
+        totalQuestions: { type: Number, required: true, min: 1 },
+        completedAt: { type: Date, default: Date.now }
+      }],
+      default: []
+    }
   },
   {
     timestamps: true

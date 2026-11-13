@@ -1,9 +1,21 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import "./roadmap.css";
 
 const progressKey = "torque-roadmap-completed";
+const authTokenKey = "torqueAuthToken";
+
+function readStoredProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey) || "[]");
+    if (!Array.isArray(saved)) throw new Error("Saved roadmap progress is not a list.");
+    return [...new Set(saved.filter((id) => typeof id === "string"))];
+  } catch (error) {
+    console.error("Saved roadmap progress could not be read.", error);
+    return [];
+  }
+}
 
 async function getJson(url, signal) {
   const response = await fetch(url, { signal });
@@ -14,41 +26,112 @@ async function getJson(url, signal) {
   return result.data;
 }
 
+async function readApiResponse(response) {
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The account service returned an unreadable response.");
+  }
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    throw new Error("The account service returned an invalid response.");
+  }
+  if (!response.ok) {
+    throw new Error(result.error?.message || result.message || "The account request failed.");
+  }
+  return result;
+}
+
+async function saveAccountProgress(token, completedTopicIds) {
+  const response = await fetch("/api/auth/progress", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ completedTopicIds })
+  });
+  const result = await readApiResponse(response);
+  if (!result.user) throw new Error("The account service did not return the saved profile.");
+  return result.user;
+}
+
 function RoadmapApp() {
   const [topics, setTopics] = useState([]);
   const [categories, setCategories] = useState([]);
   const [portals, setPortals] = useState([]);
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [completed, setCompleted] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(progressKey) || "[]");
-    } catch (error) {
-      console.error("Saved roadmap progress could not be read.", error);
-      return [];
-    }
-  });
+  const [completed, setCompleted] = useState(readStoredProgress);
   const [loadError, setLoadError] = useState("");
+  const [progressError, setProgressError] = useState("");
+  const progressSaveQueue = useRef(Promise.resolve());
+
+  const queueProgressSave = (topicIds, token) => {
+    const save = progressSaveQueue.current
+      .catch(() => undefined)
+      .then(() => saveAccountProgress(token, topicIds));
+    progressSaveQueue.current = save;
+    save.then(
+      () => setProgressError(""),
+      (error) => setProgressError(`Progress could not be saved to your account: ${error.message}`)
+    );
+    return save;
+  };
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      getJson("/api/topics", controller.signal),
-      getJson("/api/categories", controller.signal),
-      getJson("/api/resources", controller.signal).catch(() => [])
-    ]).then(([topicData, categoryData, portalData]) => {
-      setTopics(topicData || []);
-      setCategories(categoryData || []);
-      setPortals(portalData || []);
-    }).catch((error) => {
-      if (error.name !== "AbortError") setLoadError(error.message);
-    });
+    const loadRoadmap = async () => {
+      try {
+        const [topicData, categoryData, portalData] = await Promise.all([
+          getJson("/api/topics", controller.signal),
+          getJson("/api/categories", controller.signal),
+          getJson("/api/resources", controller.signal).catch(() => [])
+        ]);
+        const loadedTopics = Array.isArray(topicData) ? topicData : [];
+        setTopics(loadedTopics);
+        setCategories(categoryData || []);
+        setPortals(portalData || []);
+
+        const token = localStorage.getItem(authTokenKey);
+        if (!token) return;
+
+        try {
+          const response = await fetch("/api/auth/me", {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal
+          });
+          const result = await readApiResponse(response);
+          if (!result.user) throw new Error("The account service did not return a profile.");
+
+          const validTopicIds = new Set(loadedTopics.map((topic) => topic.id));
+          const accountTopicIds = Array.isArray(result.user.completedTopics)
+            ? result.user.completedTopics.filter((id) => validTopicIds.has(id))
+            : [];
+          const localTopicIds = readStoredProgress().filter((id) => validTopicIds.has(id));
+          const mergedTopicIds = [...new Set([...accountTopicIds, ...localTopicIds])];
+          setCompleted(mergedTopicIds);
+          localStorage.setItem(progressKey, JSON.stringify(mergedTopicIds));
+
+          const isUnchanged = mergedTopicIds.length === result.user.completedTopics?.length
+            && mergedTopicIds.every((id, index) => id === result.user.completedTopics[index]);
+          if (isUnchanged) {
+            setProgressError("");
+          } else {
+            await queueProgressSave(mergedTopicIds, token);
+          }
+        } catch (error) {
+          if (error.name !== "AbortError") {
+            setProgressError(`Saved roadmap progress could not be loaded: ${error.message}`);
+          }
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") setLoadError(error.message);
+      }
+    };
+    loadRoadmap();
     return () => controller.abort();
   }, []);
-
-  useEffect(() => {
-    localStorage.setItem(progressKey, JSON.stringify(completed));
-  }, [completed]);
 
   const visibleTopics = useMemo(() => topics.filter((topic) => {
     const matchesCategory = categoryFilter === "all" || topic.category === categoryFilter;
@@ -57,14 +140,20 @@ function RoadmapApp() {
   }), [topics, categoryFilter, query]);
 
   const toggleCompleted = (id) => {
-    setCompleted((current) => current.includes(id)
-      ? current.filter((item) => item !== id)
-      : [...current, id]);
+    const nextCompleted = completed.includes(id)
+      ? completed.filter((item) => item !== id)
+      : [...completed, id];
+    setCompleted(nextCompleted);
+    localStorage.setItem(progressKey, JSON.stringify(nextCompleted));
+
+    const token = localStorage.getItem(authTokenKey);
+    if (token) queueProgressSave(nextCompleted, token);
   };
 
   return (
     <BrowserRouter>
       <div className="roadmap-shell">
+        {progressError && <p className="roadmap-error" role="alert">{progressError}</p>}
         <Routes>
           <Route path="/roadmap.html" element={
             <RoadmapIndex
@@ -343,7 +432,20 @@ function TopicRoute({ topics, completed, onComplete }) {
 
       <section className="detail-section">
         <h2>Prerequisites</h2>
-        <p>{topic.prerequisites.length ? topic.prerequisites.join(", ") : "Fundamental entry topic in this category."}</p>
+        {topic.prerequisites.length ? (
+          <div className="related-links" aria-label="Prerequisite topics">
+            {topic.prerequisites.map((prerequisite) => {
+              const matchingTopic = topics.find((item) => item.title === prerequisite);
+              return matchingTopic ? (
+                <Link key={matchingTopic.id} to={`/roadmap/topic/${matchingTopic.id}`}>{prerequisite} ↗</Link>
+              ) : (
+                <span key={prerequisite}>{prerequisite}</span>
+              );
+            })}
+          </div>
+        ) : (
+          <p>Fundamental entry topic in this category.</p>
+        )}
         <h3>Related Topics</h3>
         <div className="related-links">
           {topic.related.map((related) => {

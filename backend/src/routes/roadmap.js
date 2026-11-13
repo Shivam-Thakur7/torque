@@ -3,6 +3,12 @@ import Topic from "../models/Topic.js";
 import { roadmapCategoryDetails, roadmapTopics, marineExternalPortals } from "../../../shared/roadmap-data.js";
 
 const router = Router();
+const resourcesByTopicId = new Map(roadmapTopics.map(({ id, resources }) => [id, resources]));
+
+export function withCanonicalResources(topic) {
+  const resources = resourcesByTopicId.get(topic.id);
+  return resources ? { ...topic, resources } : topic;
+}
 
 router.get("/categories", (_request, response) => {
   response.json({ data: roadmapCategoryDetails });
@@ -31,12 +37,13 @@ router.get("/topics", async (request, response, next) => {
       { categoryTitle: { $regex: escapeRegex(search), $options: "i" } }
     ];
 
-    const data = Topic.db.readyState === 1
+    const topics = Topic.db.readyState === 1
       ? await Topic.find(filter).sort({ order: 1 }).lean()
       : roadmapTopics.filter((topic) =>
         (!category || topic.category === category) &&
         (!search || `${topic.title} ${topic.description} ${topic.categoryTitle}`.toLowerCase().includes(search.toLowerCase()))
       );
+    const data = topics.map(withCanonicalResources);
     response.json({ data });
   } catch (error) {
     next(error);
@@ -51,7 +58,7 @@ router.get("/topics/:id", async (request, response, next) => {
     if (!topic) {
       return response.status(404).json({ error: { message: "Topic not found." } });
     }
-    return response.json({ data: topic });
+    return response.json({ data: withCanonicalResources(topic) });
   } catch (error) {
     return next(error);
   }
